@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="RekapKu" />
+  <title>RekapKu — Pengeluaran Harian & Klaim Kantor</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .print-only, .print-tfoot { display: none; }
+    @media print {
+      .print-tfoot { display: table-footer-group !important; }
+      @page { size: A4; margin: 14mm; }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #ffffff !important; padding: 0 !important; }
+      .print-break-inside { break-inside: avoid; }
+      .print-page-break { break-before: page; }
+      #view-dashboard { display: none !important; }
+      #view-klaim { display: block !important; }
+      #view-klaim section { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      main { padding: 0 !important; max-width: none !important; }
+      tr.print-exclude { display: none !important; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="no-print fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="receipt" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate leading-tight">RekapKu</h1>
+          <p class="text-xs text-slate-500 truncate">Pengeluaran Harian &amp; Klaim Kantor</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-open-camera-quick" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-[0.98]">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span>Foto Struk</span>
+        </button>
+        <button id="btn-open-form-modal" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Catat Manual</span>
+        </button>
+        <button id="btn-open-data" type="button" title="Data &amp; Backup" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <i data-lucide="database" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Tabs -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 border-t border-slate-100">
+      <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5" aria-label="Navigasi Utama">
+        <button data-tab="semua" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>Semua</span>
+        </button>
+        <button data-tab="kantor" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <i data-lucide="briefcase" class="w-4 h-4"></i>
+          <span>Kantor</span>
+        </button>
+        <button data-tab="personal" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          <span>Personal</span>
+        </button>
+        <button data-tab="klaim" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <i data-lucide="file-check-2" class="w-4 h-4"></i>
+          <span>Rekap Klaim Kantor</span>
+          <span id="badge-klaim-count" class="ml-0.5 px-1.5 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- KPI Cards -->
+    <section class="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500">Kantor (Siap/Belum Klaim)</span>
+          <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="kpi-kantor-unclaimed" class="mt-2 text-lg sm:text-xl font-bold text-slate-900">Rp 0</p>
+        <p id="kpi-kantor-unclaimed-sub" class="mt-0.5 text-xs text-slate-500">0 transaksi menunggu klaim</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500">Kantor (Sudah Diklaim)</span>
+          <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="kpi-kantor-claimed" class="mt-2 text-lg sm:text-xl font-bold text-slate-900">Rp 0</p>
+        <p id="kpi-kantor-claimed-sub" class="mt-0.5 text-xs text-slate-500">0 transaksi selesai</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500">Total Personal</span>
+          <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="kpi-personal-total" class="mt-2 text-lg sm:text-xl font-bold text-slate-900">Rp 0</p>
+        <p id="kpi-personal-sub" class="mt-0.5 text-xs text-slate-500">0 transaksi pribadi</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500">Total Gabungan</span>
+          <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <p id="kpi-all-total" class="mt-2 text-lg sm:text-xl font-bold text-slate-900">Rp 0</p>
+        <p id="kpi-all-sub" class="mt-0.5 text-xs text-slate-500">Semua pengeluaran tercatat</p>
+      </div>
+    </section>
+
+    <!-- VIEW: Dashboard / Transactions (Semua, Kantor, Personal) -->
+    <div id="view-dashboard" class="space-y-6">
+
+      <!-- Filters & View Controls -->
+      <section class="no-print bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1">
+          <div class="relative flex-1 min-w-[180px] max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="filter-search" type="text" placeholder="Cari toko, keperluan, catatan..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+          </div>
+
+          <select id="filter-period" class="px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="semua">Semua Tanggal</option>
+            <option value="hari_ini">Hari Ini</option>
+            <option value="minggu_ini">7 Hari Terakhir</option>
+            <option value="bulan_ini">Bulan Ini</option>
+            <option value="bulan_lalu">Bulan Lalu</option>
+            <option value="custom">Rentang Tanggal...</option>
+          </select>
+
+          <div id="filter-custom-range" class="hidden flex items-center gap-1.5">
+            <input id="filter-date-from" type="date" class="px-2.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span class="text-xs text-slate-400">s/d</span>
+            <input id="filter-date-to" type="date" class="px-2.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <select id="filter-category" class="px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="semua">Semua Kategori</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between md:justify-end gap-2">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1">
+            <button id="btn-group-date" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">Per Tanggal</button>
+            <button id="btn-group-category" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">Per Kategori</button>
+          </div>
+          <button id="btn-add-expense-inline" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Tambah</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Analytics & Transaction List Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Category Chart & Breakdown -->
+        <section class="no-print lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Kelompok Kategori</h2>
+              <p id="chart-subtitle" class="text-xs text-slate-500">Distribusi pengeluaran berdasarkan filter aktif</p>
+            </div>
+            <button id="btn-manage-categories" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+              <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+              <span>Kategori</span>
+            </button>
+          </div>
+
+          <div class="relative h-64 w-full">
+            <canvas id="category-chart"></canvas>
+            <div id="chart-empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center text-slate-400">
+              <i data-lucide="pie-chart" class="w-10 h-10 mb-2 opacity-50"></i>
+              <p class="text-sm font-medium">Belum ada data untuk ditampilkan</p>
+            </div>
+          </div>
+
+          <div id="category-breakdown-list" class="space-y-2.5 pt-2 border-t border-slate-100 max-h-80 overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- Right: Transaction List -->
+        <section class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 id="list-title" class="text-base font-bold text-slate-900">Daftar Pengeluaran</h2>
+              <p id="list-subtitle" class="text-xs text-slate-500">Menampilkan semua transaksi</p>
+            </div>
+            <span id="list-filtered-total" class="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Rp 0</span>
+          </div>
+
+          <div id="expense-list-container" class="space-y-3"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- VIEW: Rekap Klaim Kantor -->
+    <div id="view-klaim" class="hidden space-y-6">
+      <!-- Print-only report header -->
+      <div class="print-only">
+        <div style="border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:12px;">
+          <h1 style="font-size:18px; font-weight:700; margin:0;">FORMULIR PENGAJUAN KLAIM PENGELUARAN KANTOR</h1>
+          <p style="font-size:11px; color:#475569; margin:2px 0 0;">Reimbursement / Penggantian Biaya Operasional</p>
+        </div>
+        <table style="font-size:12px; margin-bottom:12px;">
+          <tr><td style="padding:2px 12px 2px 0; color:#475569;">Nama Pengaju</td><td>: <b id="print-employee">-</b></td></tr>
+          <tr><td style="padding:2px 12px 2px 0; color:#475569;">Divisi / Proyek</td><td>: <span id="print-department">-</span></td></tr>
+          <tr><td style="padding:2px 12px 2px 0; color:#475569;">Periode / Judul</td><td>: <span id="print-period">-</span></td></tr>
+          <tr><td style="padding:2px 12px 2px 0; color:#475569;">Tanggal Cetak</td><td>: <span id="print-date">-</span></td></tr>
+        </table>
+      </div>
+
+      <!-- Claim Header & Export Actions -->
+      <section class="no-print bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-1.5">
+              <i data-lucide="briefcase" class="w-3.5 h-3.5"></i>
+              <span>Khusus Pengeluaran Kantor</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Rekap Pengajuan Klaim (Reimbursement)</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Pilih transaksi kantor yang ingin diklaim, periksa bukti struk, lalu ekspor atau cetak laporan.</p>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Unduh CSV</span>
+            </button>
+            <button id="btn-copy-claim" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>Salin Teks</span>
+            </button>
+            <button id="btn-print-claim" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Cetak / PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Claim Profile Inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="claim-employee-name" class="block text-xs font-semibold text-slate-600 mb-1">Nama Pengaju</label>
+            <input id="claim-employee-name" type="text" placeholder="cth: Budi Santoso" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="claim-department" class="block text-xs font-semibold text-slate-600 mb-1">Divisi / Proyek</label>
+            <input id="claim-department" type="text" placeholder="cth: Operasional / Klien ABC" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="claim-period" class="block text-xs font-semibold text-slate-600 mb-1">Periode / Judul Klaim</label>
+            <input id="claim-period" type="text" placeholder="cth: Klaim Minggu 1 Des 2026" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Filter & Batch Action Bar -->
+        <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="claim-status-filter" class="px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="unclaimed">Belum &amp; Siap Diklaim</option>
+              <option value="belum">Hanya Belum Diklaim</option>
+              <option value="siap">Hanya Siap Klaim</option>
+              <option value="sudah">Sudah Diklaim</option>
+              <option value="semua">Semua Transaksi Kantor</option>
+            </select>
+            <div class="flex items-center gap-1.5">
+              <input id="claim-date-from" type="date" title="Dari tanggal" class="px-2.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <span class="text-xs text-slate-400">s/d</span>
+              <input id="claim-date-to" type="date" title="Sampai tanggal" class="px-2.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button id="btn-select-all-claim" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Pilih Semua</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="claim-selected-summary" class="text-xs font-semibold text-slate-600 mr-1">0 dipilih (Rp 0)</span>
+            <button id="btn-mark-siap" type="button" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition disabled:opacity-40" disabled>Tandai Siap Klaim</button>
+            <button id="btn-mark-sudah" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition disabled:opacity-40" disabled>Tandai Sudah Diklaim</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Claim Table & Category Summary -->
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-slate-900">Rincian Item Klaim Kantor</h3>
+          <div class="text-right">
+            <span class="text-xs text-slate-500 block">Total Nominal Tampil</span>
+            <span id="claim-table-total" class="text-base font-bold text-indigo-600">Rp 0</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                <th class="no-print py-2.5 px-2 w-9">
+                  <input id="claim-checkbox-master" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                </th>
+                <th class="py-2.5 px-2">Tanggal</th>
+                <th class="py-2.5 px-2">Keperluan / Merchant</th>
+                <th class="py-2.5 px-2">Kategori</th>
+                <th class="py-2.5 px-2">Bukti</th>
+                <th class="py-2.5 px-2">Status</th>
+                <th class="py-2.5 px-2 text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody id="claim-table-body" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="print-tfoot" class="print-tfoot">
+              <tr style="border-top:2px solid #0f172a;">
+                <td colspan="5" style="padding:8px; font-weight:700; text-align:right;">TOTAL KLAIM</td>
+                <td id="print-total" style="padding:8px; font-weight:700; text-align:right; white-space:nowrap;">Rp 0</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p class="no-print text-[11px] text-slate-500">Tips: centang item tertentu untuk mengekspor / mencetak hanya item terpilih. Bila tidak ada yang dicentang, semua item yang tampil akan diekspor.</p>
+
+        <!-- Category Subtotal Summary inside Claim View -->
+        <div class="pt-4 border-t border-slate-200">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Ringkasan per Kategori (Untuk Lampiran Klaim)</h4>
+          <div id="claim-category-summary" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Print-only signature block -->
+        <div class="print-only print-break-inside" style="margin-top:28px;">
+          <table style="width:100%; font-size:12px; text-align:center;">
+            <tr>
+              <td style="width:33%;">Diajukan oleh,</td>
+              <td style="width:33%;">Diperiksa oleh,</td>
+              <td style="width:33%;">Disetujui oleh,</td>
+            </tr>
+            <tr><td style="height:70px;"></td><td></td><td></td></tr>
+            <tr>
+              <td>( <span id="print-sign-employee">....................</span> )</td>
+              <td>( .................... )</td>
+              <td>( .................... )</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- Print-only receipt attachments -->
+      <div id="print-attachments" class="print-only print-page-break"></div>
+    </div>
+
+  </main>
+
+  <!-- Mobile Bottom Quick Action Bar -->
+  <div class="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-2.5 flex items-center justify-around gap-2">
+    <button id="mobile-btn-camera" type="button" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm">
+      <i data-lucide="camera" class="w-4 h-4"></i>
+      <span>Foto Struk HP</span>
+    </button>
+    <button id="mobile-btn-manual" type="button" class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Input Manual</span>
+    </button>
+  </div>
+
+  <!-- MODAL: Add / Edit Expense -->
+  <div id="modal-expense" class="no-print hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-expense-title" class="text-base font-bold text-slate-900">Catat Pengeluaran Baru</h3>
+        <button id="btn-close-expense-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-expense" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="input-expense-id" />
+
+        <!-- Step 1: Pisahkan Kantor vs Personal -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Jenis Pengeluaran</label>
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <button type="button" id="type-btn-kantor" data-type="kantor" class="type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-indigo-700 shadow-sm">
+              <i data-lucide="briefcase" class="w-4 h-4"></i>
+              <span>Kantor (Klaim)</span>
+            </button>
+            <button type="button" id="type-btn-personal" data-type="personal" class="type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900">
+              <i data-lucide="user" class="w-4 h-4"></i>
+              <span>Personal</span>
+            </button>
+          </div>
+          <input type="hidden" id="input-type" value="kantor" />
+        </div>
+
+        <!-- Step 2: Foto Struk Kamera HP -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">2. Foto Struk / Nota (Kamera HP)</label>
+          <div class="border-2 border-dashed border-slate-200 rounded-2xl p-3 bg-slate-50/70 space-y-3">
+            <!-- Hidden file inputs -->
+            <input id="input-camera-capture" type="file" accept="image/*" capture="environment" class="hidden" />
+            <input id="input-gallery-upload" type="file" accept="image/*" class="hidden" />
+
+            <div id="receipt-preview-box" class="hidden relative rounded-xl overflow-hidden bg-slate-900/5 border border-slate-200">
+              <img id="receipt-preview-img" src="" alt="Pratinjau Struk" class="w-full max-h-48 object-contain mx-auto" />
+              <button id="btn-remove-receipt" type="button" class="absolute top-2 right-2 p-1.5 rounded-full bg-slate-900/70 text-white hover:bg-slate-900">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button id="btn-trigger-camera-input" type="button" class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span>Kamera HP</span>
+              </button>
+              <button id="btn-trigger-gallery" type="button" class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                <i data-lucide="image" class="w-4 h-4"></i>
+                <span>Galeri Foto</span>
+              </button>
+              <button id="btn-trigger-live-cam" type="button" class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                <i data-lucide="video" class="w-4 h-4"></i>
+                <span>Kamera Live</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>Foto otomatis dikompres agar ringan disimpan.</span>
+              <button id="btn-use-sample-receipt" type="button" class="text-indigo-600 hover:underline font-medium">Pakai Struk Contoh</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Detail & Kategori -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="input-amount" class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp) *</label>
+            <input id="input-amount" type="number" min="1" step="1" inputmode="numeric" required placeholder="cth: 75000" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold" />
+          </div>
+          <div>
+            <label for="input-date" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal *</label>
+            <input id="input-date" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="input-category" class="block text-xs font-semibold text-slate-700 mb-1">Kategori Pengeluaran *</label>
+            <select id="input-category" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div id="field-claim-status">
+            <label for="input-claim-status" class="block text-xs font-semibold text-slate-700 mb-1">Status Klaim Kantor</label>
+            <select id="input-claim-status" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="belum">Belum Diklaim</option>
+              <option value="siap">Siap Klaim</option>
+              <option value="sudah">Sudah Diklaim</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="input-merchant" class="block text-xs font-semibold text-slate-700 mb-1">Toko / Merchant / Keperluan *</label>
+          <input id="input-merchant" type="text" required placeholder="cth: Tol Jakarta-Cikampek / Makan Siang Klien" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label for="input-notes" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan</label>
+          <textarea id="input-notes" rows="2" placeholder="No. proyek, nama klien, atau keterangan tambahan..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button id="btn-cancel-expense" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">Simpan Pengeluaran</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Live Camera Capture -->
+  <div id="modal-live-camera" class="no-print hidden fixed inset-0 z-50 bg-slate-950/90 flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl">
+      <div class="px-4 py-3 flex items-center justify-between border-b border-slate-800 text-white">
+        <span class="text-sm font-semibold flex items-center gap-2">
+          <i data-lucide="camera" class="w-4 h-4 text-indigo-400"></i>
+          <span>Ambil Foto Struk</span>
+        </span>
+        <button id="btn-close-live-cam" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="relative bg-black aspect-[3/4] flex items-center justify-center">
+        <video id="live-cam-video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <p id="live-cam-error" class="hidden text-center text-sm text-slate-300 px-6"></p>
+      </div>
+      <div class="p-4 flex items-center justify-center gap-3 bg-slate-900">
+        <button id="btn-snap-live-cam" type="button" class="px-6 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center gap-2 shadow-lg">
+          <i data-lucide="aperture" class="w-5 h-5"></i>
+          <span>Jepret Struk</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Image Lightbox -->
+  <div id="modal-lightbox" class="no-print hidden fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4">
+    <div class="relative max-w-2xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="lightbox-title" class="text-sm font-bold text-slate-900 truncate">Bukti Struk</h3>
+        <button id="btn-close-lightbox" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center max-h-[75vh] overflow-auto">
+        <img id="lightbox-img" src="" alt="Bukti Struk" class="max-w-full h-auto rounded-lg shadow" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Manage Categories -->
+  <div id="modal-categories" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Kelola Kategori Pengeluaran</h3>
+        <button id="btn-close-categories" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <form id="form-add-category" class="flex gap-2">
+          <select id="new-cat-type" class="px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white">
+            <option value="kantor">Kantor</option>
+            <option value="personal">Personal</option>
+          </select>
+          <input id="new-cat-name" type="text" required placeholder="Nama kategori baru..." class="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Tambah</button>
+        </form>
+
+        <div class="space-y-3 max-h-64 overflow-y-auto">
+          <div>
+            <h4 class="text-xs font-bold uppercase text-slate-400 mb-1.5">Kategori Kantor</h4>
+            <div id="cat-list-kantor" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold uppercase text-slate-400 mb-1.5">Kategori Personal</h4>
+            <div id="cat-list-personal" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Data & Backup -->
+  <div id="modal-data" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Data &amp; Backup</h3>
+        <button id="btn-close-data" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+          <p>Data disimpan di perangkat ini saja (browser). Lakukan backup berkala agar data tidak hilang saat ganti HP / hapus data browser.</p>
+          <p id="data-storage-info" class="font-semibold text-slate-700">Menghitung penyimpanan...</p>
+          <p id="data-last-backup" class="text-slate-500">Backup terakhir: belum pernah</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-backup-export" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+            <i data-lucide="download" class="w-4 h-4"></i><span>Backup (.json)</span>
+          </button>
+          <button id="btn-backup-import" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
+            <i data-lucide="upload" class="w-4 h-4"></i><span>Pulihkan Backup</span>
+          </button>
+          <input id="input-backup-file" type="file" accept="application/json,.json" class="hidden" />
+          <button id="btn-load-sample" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
+            <i data-lucide="flask-conical" class="w-4 h-4"></i><span>Isi Data Contoh</span>
+          </button>
+          <button id="btn-reset-all" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">
+            <i data-lucide="trash" class="w-4 h-4"></i><span>Hapus Semua Data</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Delete Confirmation -->
+  <div id="modal-confirm-delete" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Hapus Pengeluaran?</h3>
+          <p id="confirm-delete-text" class="text-xs text-slate-500 mt-1">Transaksi yang dihapus tidak dapat dikembalikan.</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-delete" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
+        <button id="btn-confirm-delete" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'rekapku_expenses_v1';
+      const DB_NAME = 'rekapku_db';
+      const DB_STORE = 'kv';
+
+      function toLocalDateStr(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+      // Tanggal hari ini mengikuti jam perangkat (bukan tanggal tetap)
+      let TODAY_STR = toLocalDateStr(new Date());
+
+      // ---- Penyimpanan: IndexedDB (kapasitas besar untuk foto struk), fallback localStorage ----
+      let dbPromise = null;
+      function openDb() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('no-idb'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return dbPromise;
+      }
+      function idbGet(key) {
+        return openDb().then(db => new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const r = tx.objectStore(DB_STORE).get(key);
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = () => reject(r.error);
+        }));
+      }
+      function idbSet(key, value) {
+        return openDb().then(db => new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(value, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        }));
+      }
+
+      const DEFAULT_CATEGORIES = {
+        kantor: [
+          'Transportasi & Tol',
+          'Makan & Jamuan Klien',
+          'Akomodasi & Hotel',
+          'Perlengkapan Kantor',
+          'Komunikasi & Internet',
+          'Lainnya (Kantor)'
+        ],
+        personal: [
+          'Makan & Minum',
+          'Belanja Harian',
+          'Transportasi Pribadi',
+          'Tagihan & Utilitas',
+          'Kesehatan',
+          'Hiburan & Hobi',
+          'Lainnya (Personal)'
+        ]
+      };
+
+      const CHART_COLORS = [
+        '#4f46e5', '#0ea5e9', '#10b981', '#f59e0b',
+        '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#64748b'
+      ];
+
+      function createSampleReceiptSvgDataUrl(title, date, amountText) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="440" viewBox="0 0 360 440">
+          <rect width="360" height="440" fill="#ffffff"/>
+          <rect x="16" y="16" width="328" height="408" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+          <text x="180" y="62" text-anchor="middle" font-family="monospace" font-size="18" font-weight="bold" fill="#0f172a">STRUK PEMBAYARAN</text>
+          <text x="180" y="88" text-anchor="middle" font-family="monospace" font-size="13" fill="#475569">${title}</text>
+          <line x1="36" y1="112" x2="324" y2="112" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="36" y="142" font-family="monospace" font-size="12" fill="#475569">Tanggal : ${date}</text>
+          <text x="36" y="166" font-family="monospace" font-size="12" fill="#475569">Ref No  : INV-${Math.floor(10000 + Math.random() * 89999)}</text>
+          <line x1="36" y1="190" x2="324" y2="190" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="36" y="226" font-family="monospace" font-size="13" fill="#0f172a">Item Transaksi</text>
+          <text x="324" y="226" text-anchor="end" font-family="monospace" font-size="13" fill="#0f172a">${amountText}</text>
+          <line x1="36" y1="290" x2="324" y2="290" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="36" y="324" font-family="monospace" font-size="15" font-weight="bold" fill="#0f172a">TOTAL</text>
+          <text x="324" y="324" text-anchor="end" font-family="monospace" font-size="16" font-weight="bold" fill="#4f46e5">${amountText}</text>
+          <text x="180" y="388" text-anchor="middle" font-family="monospace" font-size="11" fill="#64748b">LUNAS - SIMPAN SEBAGAI BUKTI</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      function buildSampleExpenses() {
+        const d = (offset) => {
+          const x = new Date();
+          x.setDate(x.getDate() - offset);
+          return toLocalDateStr(x);
+        };
+        const t0 = d(0), t1 = d(1), t2 = d(2);
+        const stamp = Date.now();
+        return INITIAL_EXPENSES.map((e, i) => {
+          const date = e.date === '2026-12-05' ? t0 : e.date === '2026-12-04' ? t1 : t2;
+          return {
+            ...e,
+            id: `exp-${stamp}-${i}`,
+            date,
+            receiptDataUrl: e.receiptDataUrl ? createSampleReceiptSvgDataUrl(e.merchant.split(' - ')[0].toUpperCase(), date, formatRp(e.amount)) : null
+          };
+        });
+      }
+
+      const INITIAL_EXPENSES = [
+        {
+          id: 'exp-1',
+          type: 'kantor',
+          date: '2026-12-05',
+          amount: 185000,
+          category: 'Makan & Jamuan Klien',
+          merchant: 'Sate Khas Senayan - Jamuan Klien',
+          notes: 'Meeting finalisasi proyek Q4 dengan klien PT Maju',
+          receiptDataUrl: createSampleReceiptSvgDataUrl('SATE KHAS SENAYAN', '2026-12-05', 'Rp 185.000'),
+          claimStatus: 'siap'
+        },
+        {
+          id: 'exp-2',
+          type: 'kantor',
+          date: '2026-12-05',
+          amount: 45000,
+          category: 'Transportasi & Tol',
+          merchant: 'Tol Bekasi Barat - Kuningan PP',
+          notes: 'Kunjungan kantor klien',
+          receiptDataUrl: createSampleReceiptSvgDataUrl('JASA MARGA E-TOLL', '2026-12-05', 'Rp 45.000'),
+          claimStatus: 'belum'
+        },
+        {
+          id: 'exp-3',
+          type: 'personal',
+          date: '2026-12-05',
+          amount: 32000,
+          category: 'Makan & Minum',
+          merchant: 'Kopi Kenangan & Roti',
+          notes: 'Sarapan pagi sebelum berangkat',
+          receiptDataUrl: null,
+          claimStatus: 'belum'
+        },
+        {
+          id: 'exp-4',
+          type: 'kantor',
+          date: '2026-12-04',
+          amount: 120000,
+          category: 'Perlengkapan Kantor',
+          merchant: 'Gramedia - Kertas A4 & Tinta',
+          notes: 'Kebutuhan cetak dokumen kontrak',
+          receiptDataUrl: createSampleReceiptSvgDataUrl('GRAMEDIA', '2026-12-04', 'Rp 120.000'),
+          claimStatus: 'sudah'
+        },
+        {
+          id: 'exp-5',
+          type: 'personal',
+          date: '2026-12-04',
+          amount: 145000,
+          category: 'Belanja Harian',
+          merchant: 'Superindo Bekasi',
+          notes: 'Belanja kebutuhan rumah mingguan',
+          receiptDataUrl: null,
+          claimStatus: 'belum'
+        },
+        {
+          id: 'exp-6',
+          type: 'kantor',
+          date: '2026-12-03',
+          amount: 95000,
+          category: 'Transportasi & Tol',
+          merchant: 'GrabCar - Pulang Lembur',
+          notes: 'Lembur tutup buku bulanan',
+          receiptDataUrl: createSampleReceiptSvgDataUrl('GRAB INDONESIA', '2026-12-03', 'Rp 95.000'),
+          claimStatus: 'belum'
+        }
+      ];
+
+      let state = {
+        expenses: [],
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        claimProfile: {
+          employeeName: '',
+          department: '',
+          period: ''
+        },
+        lastBackup: null,
+        activeTab: 'semua',
+        groupMode: 'date',
+        filterSearch: '',
+        filterPeriod: 'semua',
+        filterDateFrom: '',
+        filterDateTo: '',
+        filterCategory: 'semua',
+        claimStatusFilter: 'unclaimed',
+        claimDateFrom: '',
+        claimDateTo: '',
+        selectedClaimIds: [],
+        currentDraftReceipt: null,
+        pendingDeleteId: null
+      };
+
+      // Aman bila pustaka ikon/grafik gagal dimuat (mis. sinyal lemah)
+      function refreshIcons() {
+        try { if (window.lucide) window.lucide.createIcons(); } catch (e) { /* abaikan */ }
+      }
+
+      let categoryChartInstance = null;
+      let liveStream = null;
+
+      let useIdb = true;
+
+      function applyPersisted(parsed) {
+        if (!parsed || typeof parsed !== 'object') return false;
+        if (Array.isArray(parsed.expenses)) state.expenses = parsed.expenses;
+        if (parsed.categories && Array.isArray(parsed.categories.kantor) && Array.isArray(parsed.categories.personal)) {
+          state.categories = parsed.categories;
+        }
+        if (parsed.claimProfile) {
+          state.claimProfile = { ...state.claimProfile, ...parsed.claimProfile };
+        }
+        if (parsed.lastBackup) state.lastBackup = parsed.lastBackup;
+        return true;
+      }
+
+      function getPersistable() {
+        return {
+          version: 2,
+          expenses: state.expenses,
+          categories: state.categories,
+          claimProfile: state.claimProfile,
+          lastBackup: state.lastBackup
+        };
+      }
+
+      async function loadState() {
+        try {
+          const stored = await idbGet(STORAGE_KEY);
+          if (stored) { applyPersisted(stored); return; }
+          // Migrasi dari versi lama (localStorage) bila ada
+          let raw = null;
+          try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { /* abaikan */ }
+          if (raw) {
+            applyPersisted(JSON.parse(raw));
+            await idbSet(STORAGE_KEY, getPersistable());
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* abaikan */ }
+          }
+        } catch (e) {
+          useIdb = false;
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) applyPersisted(JSON.parse(raw));
+          } catch (e2) { /* abaikan */ }
+        }
+      }
+
+      let saveQueue = Promise.resolve();
+      function saveState() {
+        const snapshot = getPersistable();
+        saveQueue = saveQueue.then(async () => {
+          if (useIdb) {
+            try {
+              await idbSet(STORAGE_KEY, snapshot);
+              return;
+            } catch (e) {
+              useIdb = false;
+            }
+          }
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+          } catch (e) {
+            showToast('Gagal menyimpan: penyimpanan penuh. Backup data lalu hapus foto struk lama.', 'error');
+          }
+        });
+        return saveQueue;
+      }
+
+      function formatRp(num) {
+        const val = Number(num) || 0;
+        return 'Rp ' + val.toLocaleString('id-ID');
+      }
+
+      function formatDateId(dateStr) {
+        if (!dateStr) return '-';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        return `${parseInt(parts[2], 10)} ${months[mIdx] || parts[1]} ${parts[0]}`;
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const bgClass = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 transition ${bgClass}`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.classList.add('opacity-0');
+          setTimeout(() => toast.remove(), 250);
+        }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getDaysDiff(dateStr) {
+        const d1 = new Date(TODAY_STR + 'T00:00:00');
+        const d2 = new Date(dateStr + 'T00:00:00');
+        return Math.round((d1 - d2) / (1000 * 60 * 60 * 24));
+      }
+
+      function getFilteredExpenses() {
+        return state.expenses.filter((item) => {
+          if (state.activeTab === 'kantor' && item.type !== 'kantor') return false;
+          if (state.activeTab === 'personal' && item.type !== 'personal') return false;
+
+          if (state.filterPeriod === 'hari_ini' && item.date !== TODAY_STR) return false;
+          if (state.filterPeriod === 'minggu_ini') {
+            const diff = getDaysDiff(item.date);
+            if (diff < 0 || diff > 6) return false;
+          }
+          if (state.filterPeriod === 'bulan_ini') {
+            if (!item.date.startsWith(TODAY_STR.slice(0, 7))) return false;
+          }
+          if (state.filterPeriod === 'bulan_lalu') {
+            const now = new Date(TODAY_STR + 'T00:00:00');
+            const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            if (!item.date.startsWith(toLocalDateStr(prev).slice(0, 7))) return false;
+          }
+          if (state.filterPeriod === 'custom') {
+            if (state.filterDateFrom && item.date < state.filterDateFrom) return false;
+            if (state.filterDateTo && item.date > state.filterDateTo) return false;
+          }
+
+          if (state.filterCategory !== 'semua' && item.category !== state.filterCategory) return false;
+
+          if (state.filterSearch.trim()) {
+            const q = state.filterSearch.trim().toLowerCase();
+            const hay = `${item.merchant} ${item.category} ${item.notes || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      }
+
+      function renderKPIs() {
+        const kantor = state.expenses.filter(e => e.type === 'kantor');
+        const personal = state.expenses.filter(e => e.type === 'personal');
+
+        const unclaimed = kantor.filter(e => e.claimStatus !== 'sudah');
+        const claimed = kantor.filter(e => e.claimStatus === 'sudah');
+
+        const sum = arr => arr.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+
+        document.getElementById('kpi-kantor-unclaimed').textContent = formatRp(sum(unclaimed));
+        document.getElementById('kpi-kantor-unclaimed-sub').textContent = `${unclaimed.length} transaksi menunggu klaim`;
+
+        document.getElementById('kpi-kantor-claimed').textContent = formatRp(sum(claimed));
+        document.getElementById('kpi-kantor-claimed-sub').textContent = `${claimed.length} transaksi selesai`;
+
+        document.getElementById('kpi-personal-total').textContent = formatRp(sum(personal));
+        document.getElementById('kpi-personal-sub').textContent = `${personal.length} transaksi pribadi`;
+
+        document.getElementById('kpi-all-total').textContent = formatRp(sum(state.expenses));
+        document.getElementById('kpi-all-sub').textContent = `${state.expenses.length} total transaksi`;
+
+        document.getElementById('badge-klaim-count').textContent = unclaimed.length;
+      }
+
+      function renderTabs() {
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          btn.className = isActive
+            ? 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 bg-indigo-50 text-indigo-700'
+            : 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
+        });
+
+        const isKlaim = state.activeTab === 'klaim';
+        document.getElementById('view-dashboard').classList.toggle('hidden', isKlaim);
+        document.getElementById('view-klaim').classList.toggle('hidden', !isKlaim);
+      }
+
+      function populateCategoryFilter() {
+        const select = document.getElementById('filter-category');
+        let cats = [];
+        if (state.activeTab === 'kantor') {
+          cats = state.categories.kantor;
+        } else if (state.activeTab === 'personal') {
+          cats = state.categories.personal;
+        } else {
+          cats = [...new Set([...state.categories.kantor, ...state.categories.personal])];
+        }
+        const current = state.filterCategory;
+        select.innerHTML = '<option value="semua">Semua Kategori</option>' +
+          cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        if (cats.includes(current)) {
+          select.value = current;
+        } else {
+          state.filterCategory = 'semua';
+          select.value = 'semua';
+        }
+      }
+
+      function renderCategoryChartAndList(items) {
+        const grouped = {};
+        let total = 0;
+        items.forEach((item) => {
+          const cat = item.category || 'Lainnya';
+          if (!grouped[cat]) grouped[cat] = { total: 0, count: 0 };
+          grouped[cat].total += Number(item.amount) || 0;
+          grouped[cat].count += 1;
+          total += Number(item.amount) || 0;
+        });
+
+        const sorted = Object.entries(grouped).sort((a, b) => b[1].total - a[1].total);
+        const emptyEl = document.getElementById('chart-empty-state');
+        const canvas = document.getElementById('category-chart');
+
+        if (categoryChartInstance) {
+          categoryChartInstance.destroy();
+          categoryChartInstance = null;
+        }
+
+        if (sorted.length === 0 || !window.Chart) {
+          emptyEl.classList.remove('hidden');
+          canvas.classList.add('hidden');
+        } else {
+          emptyEl.classList.add('hidden');
+          canvas.classList.remove('hidden');
+          const labels = sorted.map(([k]) => k);
+          const data = sorted.map(([, v]) => v.total);
+          const colors = labels.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+
+          categoryChartInstance = new Chart(canvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+              labels,
+              datasets: [{
+                data,
+                backgroundColor: colors,
+                borderWidth: 2,
+                borderColor: '#ffffff'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => `${ctx.label}: ${formatRp(ctx.raw)}`
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        const listEl = document.getElementById('category-breakdown-list');
+        if (sorted.length === 0) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Belum ada kategori yang tercatat.</p>';
+          return;
+        }
+
+        listEl.innerHTML = sorted.map(([cat, info], idx) => {
+          const pct = total > 0 ? Math.round((info.total / total) * 100) : 0;
+          const color = CHART_COLORS[idx % CHART_COLORS.length];
+          const isSelected = state.filterCategory === cat;
+          return `
+            <button type="button" data-filter-cat="${escapeHtml(cat)}" class="w-full text-left p-2.5 rounded-xl border transition ${isSelected ? 'border-indigo-500 bg-indigo-50/60' : 'border-slate-100 hover:bg-slate-50'}">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-800">
+                <span class="flex items-center gap-2 truncate">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                  <span class="truncate">${escapeHtml(cat)}</span>
+                  <span class="text-slate-400 font-normal">(${info.count})</span>
+                </span>
+                <span class="shrink-0 ml-2">${formatRp(info.total)}</span>
+              </div>
+              <div class="mt-1.5 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full" style="width:${pct}%; background:${color}"></div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-filter-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const c = btn.dataset.filterCat;
+            state.filterCategory = state.filterCategory === c ? 'semua' : c;
+            document.getElementById('filter-category').value = state.filterCategory;
+            renderDashboard();
+          });
+        });
+      }
+
+      function getClaimBadgeHtml(status) {
+        if (status === 'sudah') {
+          return '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Sudah Diklaim</span>';
+        }
+        if (status === 'siap') {
+          return '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Siap Klaim</span>';
+        }
+        return '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">Belum Diklaim</span>';
+      }
+
+      function renderExpenseCard(item) {
+        const typeBadge = item.type === 'kantor'
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-700">Kantor</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700">Personal</span>';
+
+        const claimBadge = item.type === 'kantor'
+          ? `<button type="button" data-cycle-claim="${item.id}" title="Klik untuk ubah status klaim" class="hover:opacity-80 transition">${getClaimBadgeHtml(item.claimStatus)}</button>`
+          : '';
+
+        const thumbHtml = item.receiptDataUrl
+          ? `<button type="button" data-view-receipt="${item.id}" class="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shrink-0 bg-slate-100 hover:ring-2 hover:ring-indigo-500 transition">
+               <img src="${item.receiptDataUrl}" alt="Struk" class="w-full h-full object-cover" />
+             </button>`
+          : `<div class="w-12 h-12 rounded-xl border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 text-slate-300" title="Tanpa foto struk">
+               <i data-lucide="receipt" class="w-5 h-5"></i>
+             </div>`;
+
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200 hover:border-slate-300 bg-white transition flex items-start gap-3">
+            ${thumbHtml}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.merchant)}</p>
+                  <p class="text-xs text-slate-500 mt-0.5">${formatDateId(item.date)} &bull; ${escapeHtml(item.category)}</p>
+                </div>
+                <p class="text-sm font-bold text-slate-900 shrink-0">${formatRp(item.amount)}</p>
+              </div>
+              ${item.notes ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(item.notes)}</p>` : ''}
+              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${typeBadge}
+                  ${claimBadge}
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-edit-id="${item.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Edit">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-delete-id="${item.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderExpenseList(items) {
+        const container = document.getElementById('expense-list-container');
+        const total = items.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+        document.getElementById('list-filtered-total').textContent = formatRp(total);
+
+        const tabLabel = state.activeTab === 'kantor' ? 'Pengeluaran Kantor'
+          : state.activeTab === 'personal' ? 'Pengeluaran Personal'
+          : 'Semua Pengeluaran';
+        document.getElementById('list-title').textContent = tabLabel;
+        document.getElementById('list-subtitle').textContent = `${items.length} transaksi ditemukan`;
+
+        if (items.length === 0) {
+          container.innerHTML = `
+            <div class="py-10 text-center space-y-2">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <i data-lucide="inbox" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-700">Belum ada pengeluaran yang cocok</p>
+              <p class="text-xs text-slate-500">Klik "Foto Struk" atau "Tambah" untuk mulai merekap pengeluaran.</p>
+              ${state.expenses.length === 0 ? `<button type="button" data-load-sample="1" class="mt-2 text-xs font-semibold text-indigo-600 hover:underline">atau coba dulu dengan data contoh</button>` : ''}
+            </div>
+          `;
+          refreshIcons();
+          return;
+        }
+
+        if (state.groupMode === 'category') {
+          const groups = {};
+          items.forEach((item) => {
+            if (!groups[item.category]) groups[item.category] = [];
+            groups[item.category].push(item);
+          });
+          container.innerHTML = Object.entries(groups).map(([cat, list]) => {
+            const sub = list.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            return `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between px-1 pt-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">${escapeHtml(cat)} (${list.length})</span>
+                  <span class="text-xs font-bold text-slate-700">${formatRp(sub)}</span>
+                </div>
+                ${list.map(renderExpenseCard).join('')}
+              </div>
+            `;
+          }).join('');
+        } else {
+          const groups = {};
+          items.forEach((item) => {
+            if (!groups[item.date]) groups[item.date] = [];
+            groups[item.date].push(item);
+          });
+          container.innerHTML = Object.entries(groups).map(([dt, list]) => {
+            const sub = list.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            const label = dt === TODAY_STR ? `Hari Ini (${formatDateId(dt)})` : formatDateId(dt);
+            return `
+              <div class="space-y-2">
+                <div class="flex items-center justify-between px-1 pt-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">${label}</span>
+                  <span class="text-xs font-bold text-slate-700">${formatRp(sub)}</span>
+                </div>
+                ${list.map(renderExpenseCard).join('')}
+              </div>
+            `;
+          }).join('');
+        }
+
+        refreshIcons();
+      }
+
+      function renderDashboard() {
+        populateCategoryFilter();
+        const items = getFilteredExpenses();
+        renderCategoryChartAndList(items);
+        renderExpenseList(items);
+      }
+
+      function getClaimFilteredExpenses() {
+        const kantor = state.expenses.filter(e => e.type === 'kantor').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        const f = state.claimStatusFilter;
+        return kantor.filter((e) => {
+          if (state.claimDateFrom && e.date < state.claimDateFrom) return false;
+          if (state.claimDateTo && e.date > state.claimDateTo) return false;
+          if (f === 'unclaimed') return e.claimStatus !== 'sudah';
+          if (f === 'belum') return e.claimStatus === 'belum';
+          if (f === 'siap') return e.claimStatus === 'siap';
+          if (f === 'sudah') return e.claimStatus === 'sudah';
+          return true;
+        });
+      }
+
+      // Item yang diekspor / dicetak: yang dicentang, atau semua yang tampil bila tidak ada yang dicentang
+      function getReportItems() {
+        const items = getClaimFilteredExpenses();
+        const selected = items.filter(i => state.selectedClaimIds.includes(i.id));
+        return selected.length > 0 ? selected : items;
+      }
+
+      const CLAIM_STATUS_LABEL = { belum: 'Belum Diklaim', siap: 'Siap Klaim', sudah: 'Sudah Diklaim' };
+
+      function renderPrintSections() {
+        const report = getReportItems();
+        const reportIds = new Set(report.map(i => i.id));
+        document.querySelectorAll('#claim-table-body tr[data-row-id]').forEach((tr) => {
+          tr.classList.toggle('print-exclude', !reportIds.has(tr.dataset.rowId));
+        });
+        const total = report.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+        document.getElementById('print-employee').textContent = state.claimProfile.employeeName || '-';
+        document.getElementById('print-department').textContent = state.claimProfile.department || '-';
+        document.getElementById('print-period').textContent = state.claimProfile.period || '-';
+        document.getElementById('print-date').textContent = formatDateId(toLocalDateStr(new Date()));
+        document.getElementById('print-sign-employee').textContent = state.claimProfile.employeeName || '....................';
+        document.getElementById('print-total').textContent = formatRp(total);
+
+        const withReceipt = report.filter(i => i.receiptDataUrl);
+        document.getElementById('print-attachments').innerHTML = withReceipt.length === 0 ? '' : `
+          <h2 style="font-size:15px; font-weight:700; margin:0 0 10px;">LAMPIRAN BUKTI STRUK (${withReceipt.length})</h2>
+          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px;">
+            ${withReceipt.map((i, idx) => `
+              <div class="print-break-inside" style="border:1px solid #cbd5e1; border-radius:6px; padding:8px;">
+                <p style="font-size:11px; font-weight:700; margin:0 0 4px;">${idx + 1}. ${escapeHtml(i.merchant)}</p>
+                <p style="font-size:10px; color:#475569; margin:0 0 6px;">${formatDateId(i.date)} &bull; ${escapeHtml(i.category)} &bull; ${formatRp(i.amount)}</p>
+                <img src="${i.receiptDataUrl}" style="width:100%; max-height:110mm; object-fit:contain;" />
+              </div>
+            `).join('')}
+          </div>`;
+      }
+
+      function renderClaimView() {
+        document.getElementById('claim-employee-name').value = state.claimProfile.employeeName;
+        document.getElementById('claim-department').value = state.claimProfile.department;
+        document.getElementById('claim-period').value = state.claimProfile.period;
+        document.getElementById('claim-date-from').value = state.claimDateFrom;
+        document.getElementById('claim-date-to').value = state.claimDateTo;
+
+        // Buang pilihan yang tidak lagi tampil agar aksi massal hanya mengenai item yang terlihat
+        const visibleIds = new Set(getClaimFilteredExpenses().map(i => i.id));
+        state.selectedClaimIds = state.selectedClaimIds.filter(id => visibleIds.has(id));
+
+        const items = getClaimFilteredExpenses();
+        const total = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+        document.getElementById('claim-table-total').textContent = formatRp(total);
+
+        const tbody = document.getElementById('claim-table-body');
+        if (items.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Tidak ada transaksi kantor untuk filter ini.</td></tr>`;
+        } else {
+          tbody.innerHTML = items.map((item) => {
+            const checked = state.selectedClaimIds.includes(item.id) ? 'checked' : '';
+            const proofBtn = item.receiptDataUrl
+              ? `<button type="button" data-view-receipt="${item.id}" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline">
+                   <i data-lucide="image" class="w-3.5 h-3.5"></i><span>Lihat</span>
+                 </button>`
+              : '<span class="text-xs text-slate-400">Belum ada</span>';
+            return `
+              <tr data-row-id="${item.id}" class="hover:bg-slate-50/80 print-break-inside">
+                <td class="no-print py-3 px-2">
+                  <input type="checkbox" data-claim-check="${item.id}" ${checked} class="claim-row-checkbox rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                </td>
+                <td class="py-3 px-2 whitespace-nowrap text-xs text-slate-600">${formatDateId(item.date)}</td>
+                <td class="py-3 px-2">
+                  <p class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(item.merchant)}</p>
+                  ${item.notes ? `<p class="text-xs text-slate-500">${escapeHtml(item.notes)}</p>` : ''}
+                </td>
+                <td class="py-3 px-2 text-xs text-slate-600">${escapeHtml(item.category)}</td>
+                <td class="py-3 px-2 whitespace-nowrap">${proofBtn}</td>
+                <td class="py-3 px-2 whitespace-nowrap">${getClaimBadgeHtml(item.claimStatus)}</td>
+                <td class="py-3 px-2 text-right font-bold text-slate-900 whitespace-nowrap">${formatRp(item.amount)}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        // Selected summary
+        const selectedItems = items.filter(i => state.selectedClaimIds.includes(i.id));
+        const selectedTotal = selectedItems.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+        document.getElementById('claim-selected-summary').textContent = `${selectedItems.length} dipilih (${formatRp(selectedTotal)})`;
+        document.getElementById('btn-mark-siap').disabled = selectedItems.length === 0;
+        document.getElementById('btn-mark-sudah').disabled = selectedItems.length === 0;
+        document.getElementById('claim-checkbox-master').checked = items.length > 0 && selectedItems.length === items.length;
+
+        // Category summary
+        const catMap = {};
+        items.forEach((i) => {
+          catMap[i.category] = (catMap[i.category] || 0) + (Number(i.amount) || 0);
+        });
+        const catBox = document.getElementById('claim-category-summary');
+        const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+        catBox.innerHTML = entries.length === 0
+          ? '<p class="text-xs text-slate-400">Belum ada ringkasan kategori.</p>'
+          : entries.map(([cat, amt]) => `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(cat)}</span>
+                <span class="text-xs font-bold text-slate-900 shrink-0">${formatRp(amt)}</span>
+              </div>
+            `).join('');
+
+        renderPrintSections();
+        refreshIcons();
+      }
+
+      function renderAll() {
+        renderKPIs();
+        renderTabs();
+        if (state.activeTab === 'klaim') {
+          renderClaimView();
+        } else {
+          renderDashboard();
+        }
+      }
+
+      function setFormType(type) {
+        document.getElementById('input-type').value = type;
+        const btnK = document.getElementById('type-btn-kantor');
+        const btnP = document.getElementById('type-btn-personal');
+        const fieldClaim = document.getElementById('field-claim-status');
+
+        if (type === 'kantor') {
+          btnK.className = 'type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-indigo-700 shadow-sm';
+          btnP.className = 'type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900';
+          fieldClaim.classList.remove('hidden');
+        } else {
+          btnP.className = 'type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-sky-700 shadow-sm';
+          btnK.className = 'type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900';
+          fieldClaim.classList.add('hidden');
+        }
+
+        const catSelect = document.getElementById('input-category');
+        const cats = state.categories[type] || [];
+        catSelect.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      }
+
+      function setReceiptPreview(dataUrl) {
+        state.currentDraftReceipt = dataUrl;
+        const box = document.getElementById('receipt-preview-box');
+        const img = document.getElementById('receipt-preview-img');
+        if (dataUrl) {
+          img.src = dataUrl;
+          box.classList.remove('hidden');
+        } else {
+          img.src = '';
+          box.classList.add('hidden');
+        }
+      }
+
+      function openExpenseModal(options = {}) {
+        const modal = document.getElementById('modal-expense');
+        const form = document.getElementById('form-expense');
+        form.reset();
+
+        if (options.editItem) {
+          const item = options.editItem;
+          document.getElementById('modal-expense-title').textContent = 'Edit Pengeluaran';
+          document.getElementById('input-expense-id').value = item.id;
+          setFormType(item.type);
+          document.getElementById('input-amount').value = item.amount;
+          document.getElementById('input-date').value = item.date;
+          const catSel = document.getElementById('input-category');
+          if (item.category && !Array.from(catSel.options).some(o => o.value === item.category)) {
+            const opt = document.createElement('option');
+            opt.value = item.category;
+            opt.textContent = item.category;
+            catSel.appendChild(opt);
+          }
+          catSel.value = item.category;
+          document.getElementById('input-claim-status').value = item.claimStatus || 'belum';
+          document.getElementById('input-merchant').value = item.merchant;
+          document.getElementById('input-notes').value = item.notes || '';
+          setReceiptPreview(item.receiptDataUrl || null);
+        } else {
+          document.getElementById('modal-expense-title').textContent = 'Catat Pengeluaran Baru';
+          document.getElementById('input-expense-id').value = '';
+          const defaultType = state.activeTab === 'personal' ? 'personal' : 'kantor';
+          setFormType(defaultType);
+          document.getElementById('input-date').value = TODAY_STR;
+          setReceiptPreview(null);
+        }
+
+        modal.classList.remove('hidden');
+        refreshIcons();
+
+        if (options.triggerCamera) {
+          setTimeout(() => {
+            document.getElementById('input-camera-capture').click();
+          }, 120);
+        }
+      }
+
+      function closeExpenseModal() {
+        document.getElementById('modal-expense').classList.add('hidden');
+      }
+
+      function compressImageFile(file, callback) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxW = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            callback(canvas.toDataURL('image/jpeg', 0.75));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function openLiveCamera() {
+        const modal = document.getElementById('modal-live-camera');
+        const video = document.getElementById('live-cam-video');
+        const errEl = document.getElementById('live-cam-error');
+        const snapBtn = document.getElementById('btn-snap-live-cam');
+
+        errEl.classList.add('hidden');
+        video.classList.remove('hidden');
+        snapBtn.disabled = false;
+        modal.classList.remove('hidden');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          video.classList.add('hidden');
+          errEl.textContent = 'Kamera live tidak didukung di browser ini. Gunakan tombol "Kamera HP" atau "Galeri Foto".';
+          errEl.classList.remove('hidden');
+          snapBtn.disabled = true;
+          return;
+        }
+
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+          .then((stream) => {
+            liveStream = stream;
+            video.srcObject = stream;
+          })
+          .catch(() => {
+            video.classList.add('hidden');
+            errEl.textContent = 'Izin kamera tidak tersedia. Gunakan tombol "Kamera HP" atau "Galeri Foto".';
+            errEl.classList.remove('hidden');
+            snapBtn.disabled = true;
+          });
+      }
+
+      function closeLiveCamera() {
+        if (liveStream) {
+          liveStream.getTracks().forEach(t => t.stop());
+          liveStream = null;
+        }
+        document.getElementById('modal-live-camera').classList.add('hidden');
+      }
+
+      function renderCategoryManagerModal() {
+        const renderBadges = (type, containerId) => {
+          const el = document.getElementById(containerId);
+          el.innerHTML = state.categories[type].map((cat) => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium">
+              <span>${escapeHtml(cat)}</span>
+              ${state.categories[type].length > 1 ? `<button type="button" data-del-cat-type="${type}" data-del-cat-name="${escapeHtml(cat)}" class="text-slate-400 hover:text-rose-600">&times;</button>` : ''}
+            </span>
+          `).join('');
+        };
+        renderBadges('kantor', 'cat-list-kantor');
+        renderBadges('personal', 'cat-list-personal');
+      }
+
+      function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('Ringkasan klaim berhasil disalin!');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Ringkasan klaim berhasil disalin!');
+        } catch (e) {
+          showToast('Gagal menyalin teks.', 'error');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.tab;
+            state.filterCategory = 'semua';
+            renderAll();
+          });
+        });
+
+        // Quick open buttons
+        document.getElementById('btn-open-camera-quick').addEventListener('click', () => openExpenseModal({ triggerCamera: true }));
+        document.getElementById('mobile-btn-camera').addEventListener('click', () => openExpenseModal({ triggerCamera: true }));
+        document.getElementById('btn-open-form-modal').addEventListener('click', () => openExpenseModal());
+        document.getElementById('btn-add-expense-inline').addEventListener('click', () => openExpenseModal());
+        document.getElementById('mobile-btn-manual').addEventListener('click', () => openExpenseModal());
+
+        // Filters
+        document.getElementById('filter-search').addEventListener('input', (e) => {
+          state.filterSearch = e.target.value;
+          renderDashboard();
+        });
+        document.getElementById('filter-period').addEventListener('change', (e) => {
+          state.filterPeriod = e.target.value;
+          document.getElementById('filter-custom-range').classList.toggle('hidden', state.filterPeriod !== 'custom');
+          renderDashboard();
+        });
+        document.getElementById('filter-date-from').addEventListener('change', (e) => {
+          state.filterDateFrom = e.target.value;
+          renderDashboard();
+        });
+        document.getElementById('filter-date-to').addEventListener('change', (e) => {
+          state.filterDateTo = e.target.value;
+          renderDashboard();
+        });
+        document.getElementById('filter-category').addEventListener('change', (e) => {
+          state.filterCategory = e.target.value;
+          renderDashboard();
+        });
+
+        // Group toggles
+        document.getElementById('btn-group-date').addEventListener('click', () => {
+          state.groupMode = 'date';
+          document.getElementById('btn-group-date').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+          document.getElementById('btn-group-category').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+          renderDashboard();
+        });
+        document.getElementById('btn-group-category').addEventListener('click', () => {
+          state.groupMode = 'category';
+          document.getElementById('btn-group-category').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+          document.getElementById('btn-group-date').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+          renderDashboard();
+        });
+
+        // Form modal controls
+        document.getElementById('btn-close-expense-modal').addEventListener('click', closeExpenseModal);
+        document.getElementById('btn-cancel-expense').addEventListener('click', closeExpenseModal);
+        document.getElementById('type-btn-kantor').addEventListener('click', () => setFormType('kantor'));
+        document.getElementById('type-btn-personal').addEventListener('click', () => setFormType('personal'));
+
+        document.getElementById('btn-trigger-camera-input').addEventListener('click', () => {
+          document.getElementById('input-camera-capture').click();
+        });
+        document.getElementById('btn-trigger-gallery').addEventListener('click', () => {
+          document.getElementById('input-gallery-upload').click();
+        });
+        document.getElementById('input-camera-capture').addEventListener('change', (e) => {
+          compressImageFile(e.target.files[0], (url) => setReceiptPreview(url));
+          e.target.value = '';
+        });
+        document.getElementById('input-gallery-upload').addEventListener('change', (e) => {
+          compressImageFile(e.target.files[0], (url) => setReceiptPreview(url));
+          e.target.value = '';
+        });
+        document.getElementById('btn-remove-receipt').addEventListener('click', () => setReceiptPreview(null));
+        document.getElementById('btn-use-sample-receipt').addEventListener('click', () => {
+          const amt = document.getElementById('input-amount').value || '85000';
+          const merch = document.getElementById('input-merchant').value || 'TOKO CONTOH';
+          const dt = document.getElementById('input-date').value || TODAY_STR;
+          setReceiptPreview(createSampleReceiptSvgDataUrl(merch.toUpperCase(), dt, formatRp(amt)));
+        });
+
+        // Live camera
+        document.getElementById('btn-trigger-live-cam').addEventListener('click', openLiveCamera);
+        document.getElementById('btn-close-live-cam').addEventListener('click', closeLiveCamera);
+        document.getElementById('btn-snap-live-cam').addEventListener('click', () => {
+          const video = document.getElementById('live-cam-video');
+          if (!video.videoWidth) return;
+          const canvas = document.createElement('canvas');
+          const maxW = 900;
+          const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
+          canvas.width = Math.round(video.videoWidth * scale);
+          canvas.height = Math.round(video.videoHeight * scale);
+          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+          setReceiptPreview(canvas.toDataURL('image/jpeg', 0.75));
+          closeLiveCamera();
+        });
+
+        // Submit Expense Form
+        document.getElementById('form-expense').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('input-expense-id').value;
+          const type = document.getElementById('input-type').value;
+          const amount = Number(document.getElementById('input-amount').value);
+          const date = document.getElementById('input-date').value;
+          const category = document.getElementById('input-category').value;
+          const claimStatus = type === 'kantor' ? document.getElementById('input-claim-status').value : 'belum';
+          const merchant = document.getElementById('input-merchant').value.trim();
+          const notes = document.getElementById('input-notes').value.trim();
+
+          if (!amount || amount <= 0 || !merchant || !date) {
+            showToast('Lengkapi nominal, tanggal, dan keperluan.', 'error');
+            return;
+          }
+
+          if (id) {
+            const idx = state.expenses.findIndex(x => x.id === id);
+            if (idx !== -1) {
+              state.expenses[idx] = {
+                ...state.expenses[idx],
+                type, amount, date, category, claimStatus, merchant, notes,
+                receiptDataUrl: state.currentDraftReceipt
+              };
+            }
+            showToast('Pengeluaran diperbarui.');
+          } else {
+            state.expenses.unshift({
+              id: 'exp-' + Date.now(),
+              type, amount, date, category, claimStatus, merchant, notes,
+              receiptDataUrl: state.currentDraftReceipt
+            });
+            showToast('Pengeluaran berhasil dicatat!');
+          }
+
+          saveState();
+          closeExpenseModal();
+          renderAll();
+        });
+
+        // Delegated actions on Expense List & Claim Table
+        document.addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-id]');
+          if (editBtn) {
+            const item = state.expenses.find(x => x.id === editBtn.dataset.editId);
+            if (item) openExpenseModal({ editItem: item });
+            return;
+          }
+
+          const delBtn = e.target.closest('[data-delete-id]');
+          if (delBtn) {
+            const item = state.expenses.find(x => x.id === delBtn.dataset.deleteId);
+            if (item) {
+              state.pendingDeleteId = item.id;
+              document.getElementById('confirm-delete-text').textContent = `Hapus "${item.merchant}" (${formatRp(item.amount)})?`;
+              document.getElementById('modal-confirm-delete').classList.remove('hidden');
+            }
+            return;
+          }
+
+          const cycleBtn = e.target.closest('[data-cycle-claim]');
+          if (cycleBtn) {
+            const item = state.expenses.find(x => x.id === cycleBtn.dataset.cycleClaim);
+            if (item && item.type === 'kantor') {
+              const order = ['belum', 'siap', 'sudah'];
+              const next = order[(order.indexOf(item.claimStatus) + 1) % order.length];
+              item.claimStatus = next;
+              saveState();
+              renderAll();
+              showToast('Status klaim diperbarui.');
+            }
+            return;
+          }
+
+          const receiptBtn = e.target.closest('[data-view-receipt]');
+          if (receiptBtn) {
+            const item = state.expenses.find(x => x.id === receiptBtn.dataset.viewReceipt);
+            if (item && item.receiptDataUrl) {
+              document.getElementById('lightbox-title').textContent = `Bukti Struk — ${item.merchant}`;
+              document.getElementById('lightbox-img').src = item.receiptDataUrl;
+              document.getElementById('modal-lightbox').classList.remove('hidden');
+            }
+            return;
+          }
+
+          if (e.target.closest('[data-load-sample]')) {
+            loadSampleData();
+            return;
+          }
+
+          const delCatBtn = e.target.closest('[data-del-cat-name]');
+          if (delCatBtn) {
+            const t = delCatBtn.dataset.delCatType;
+            const n = delCatBtn.dataset.delCatName;
+            state.categories[t] = state.categories[t].filter(c => c !== n);
+            saveState();
+            renderCategoryManagerModal();
+            renderAll();
+          }
+        });
+
+        // Delete confirm modal
+        document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+          state.pendingDeleteId = null;
+          document.getElementById('modal-confirm-delete').classList.add('hidden');
+        });
+        document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+          if (state.pendingDeleteId) {
+            state.expenses = state.expenses.filter(x => x.id !== state.pendingDeleteId);
+            state.selectedClaimIds = state.selectedClaimIds.filter(id => id !== state.pendingDeleteId);
+            state.pendingDeleteId = null;
+            saveState();
+            renderAll();
+            showToast('Pengeluaran dihapus.', 'info');
+          }
+          document.getElementById('modal-confirm-delete').classList.add('hidden');
+        });
+
+        // Lightbox close
+        document.getElementById('btn-close-lightbox').addEventListener('click', () => {
+          document.getElementById('modal-lightbox').classList.add('hidden');
+        });
+
+        // Category manager
+        document.getElementById('btn-manage-categories').addEventListener('click', () => {
+          renderCategoryManagerModal();
+          document.getElementById('modal-categories').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-categories').addEventListener('click', () => {
+          document.getElementById('modal-categories').classList.add('hidden');
+        });
+        document.getElementById('form-add-category').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const t = document.getElementById('new-cat-type').value;
+          const name = document.getElementById('new-cat-name').value.trim();
+          if (!name) return;
+          if (!state.categories[t].includes(name)) {
+            state.categories[t].push(name);
+            saveState();
+            renderCategoryManagerModal();
+            renderAll();
+            showToast(`Kategori "${name}" ditambahkan.`);
+          }
+          document.getElementById('new-cat-name').value = '';
+        });
+
+        // Claim View events
+        ['claim-employee-name', 'claim-department', 'claim-period'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            if (id === 'claim-employee-name') state.claimProfile.employeeName = e.target.value;
+            if (id === 'claim-department') state.claimProfile.department = e.target.value;
+            if (id === 'claim-period') state.claimProfile.period = e.target.value;
+            saveState();
+          });
+        });
+
+        document.getElementById('claim-status-filter').addEventListener('change', (e) => {
+          state.claimStatusFilter = e.target.value;
+          renderClaimView();
+        });
+        document.getElementById('claim-date-from').addEventListener('change', (e) => {
+          state.claimDateFrom = e.target.value;
+          renderClaimView();
+        });
+        document.getElementById('claim-date-to').addEventListener('change', (e) => {
+          state.claimDateTo = e.target.value;
+          renderClaimView();
+        });
+
+        document.getElementById('claim-table-body').addEventListener('change', (e) => {
+          if (e.target.matches('.claim-row-checkbox')) {
+            const id = e.target.dataset.claimCheck;
+            if (e.target.checked) {
+              if (!state.selectedClaimIds.includes(id)) state.selectedClaimIds.push(id);
+            } else {
+              state.selectedClaimIds = state.selectedClaimIds.filter(x => x !== id);
+            }
+            renderClaimView();
+          }
+        });
+
+        const toggleSelectAllClaim = (forceSelect) => {
+          const items = getClaimFilteredExpenses();
+          if (forceSelect) {
+            state.selectedClaimIds = items.map(i => i.id);
+          } else {
+            state.selectedClaimIds = state.selectedClaimIds.length === items.length ? [] : items.map(i => i.id);
+          }
+          renderClaimView();
+        };
+
+        document.getElementById('claim-checkbox-master').addEventListener('change', (e) => {
+          toggleSelectAllClaim(e.target.checked);
+        });
+        document.getElementById('btn-select-all-claim').addEventListener('click', () => {
+          toggleSelectAllClaim(false);
+        });
+
+        document.getElementById('btn-mark-siap').addEventListener('click', () => {
+          state.expenses.forEach((item) => {
+            if (state.selectedClaimIds.includes(item.id) && item.type === 'kantor') {
+              item.claimStatus = 'siap';
+            }
+          });
+          saveState();
+          renderAll();
+          showToast('Item terpilih ditandai Siap Klaim.');
+        });
+
+        document.getElementById('btn-mark-sudah').addEventListener('click', () => {
+          state.expenses.forEach((item) => {
+            if (state.selectedClaimIds.includes(item.id) && item.type === 'kantor') {
+              item.claimStatus = 'sudah';
+            }
+          });
+          state.selectedClaimIds = [];
+          saveState();
+          renderAll();
+          showToast('Item terpilih ditandai Sudah Diklaim.');
+        });
+
+        document.getElementById('btn-export-csv').addEventListener('click', () => {
+          const items = getReportItems();
+          if (items.length === 0) {
+            showToast('Tidak ada data klaim untuk diunduh.', 'error');
+            return;
+          }
+          // Pemisah ";" agar langsung terbaca rapi di Excel berbahasa Indonesia
+          const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+          const total = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+          const rows = [
+            ['REKAP KLAIM PENGELUARAN KANTOR'],
+            ['Nama Pengaju', state.claimProfile.employeeName || '-'],
+            ['Divisi / Proyek', state.claimProfile.department || '-'],
+            ['Periode / Judul', state.claimProfile.period || '-'],
+            [],
+            ['No', 'Tanggal', 'Keperluan / Merchant', 'Kategori', 'Status Klaim', 'Nominal (IDR)', 'Catatan', 'Bukti Foto']
+          ];
+          items.forEach((i, idx) => {
+            rows.push([idx + 1, i.date, i.merchant, i.category, CLAIM_STATUS_LABEL[i.claimStatus] || i.claimStatus, Number(i.amount) || 0, i.notes || '', i.receiptDataUrl ? 'Ada' : 'Tidak Ada']);
+          });
+          rows.push(['', '', '', '', 'TOTAL', total, '', '']);
+          const csv = 'sep=;\r\n' +rows.map(r => r.map(q).join(';')).join('\r\n');
+          downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `rekap-klaim-kantor-${toLocalDateStr(new Date())}.csv`);
+          showToast(`CSV ${items.length} item klaim diunduh.`);
+        });
+
+        document.getElementById('btn-copy-claim').addEventListener('click', () => {
+          const items = getReportItems();
+          if (items.length === 0) {
+            showToast('Tidak ada data klaim untuk disalin.', 'error');
+            return;
+          }
+          const total = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+          const lines = [
+            `*REKAP KLAIM PENGELUARAN KANTOR*`,
+            `Pengaju: ${state.claimProfile.employeeName || '-'}`,
+            `Divisi/Proyek: ${state.claimProfile.department || '-'}`,
+            `Periode: ${state.claimProfile.period || '-'}`,
+            `--------------------------------`,
+            ...items.map((i, idx) => `${idx + 1}. [${formatDateId(i.date)}] ${i.merchant} (${i.category}) — ${formatRp(i.amount)}`),
+            `--------------------------------`,
+            `*TOTAL KLAIM: ${formatRp(total)}*`
+          ];
+          copyTextToClipboard(lines.join('\n'));
+        });
+
+        document.getElementById('btn-print-claim').addEventListener('click', () => {
+          if (getReportItems().length === 0) {
+            showToast('Tidak ada item klaim untuk dicetak.', 'error');
+            return;
+          }
+          renderPrintSections();
+          window.print();
+        });
+        window.addEventListener('beforeprint', () => {
+          // Cetak selalu menghasilkan formulir klaim, dari tab mana pun
+          if (state.activeTab !== 'klaim') {
+            state.activeTab = 'klaim';
+            renderAll();
+          }
+          renderPrintSections();
+        });
+
+        // ---- Data & Backup ----
+        const dataModal = document.getElementById('modal-data');
+        document.getElementById('btn-open-data').addEventListener('click', () => {
+          renderDataModal();
+          dataModal.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-data').addEventListener('click', () => dataModal.classList.add('hidden'));
+
+        document.getElementById('btn-backup-export').addEventListener('click', () => {
+          state.lastBackup = new Date().toISOString();
+          const payload = { app: 'RekapKu', exportedAt: state.lastBackup, ...getPersistable() };
+          downloadBlob(new Blob([JSON.stringify(payload)], { type: 'application/json' }), `rekapku-backup-${toLocalDateStr(new Date())}.json`);
+          saveState();
+          renderDataModal();
+          showToast('Backup diunduh. Simpan file ini di tempat aman (Drive/WA ke diri sendiri).');
+        });
+        document.getElementById('btn-backup-import').addEventListener('click', () => {
+          document.getElementById('input-backup-file').click();
+        });
+        document.getElementById('input-backup-file').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            let parsed;
+            try { parsed = JSON.parse(reader.result); } catch (err) { parsed = null; }
+            if (!parsed || !Array.isArray(parsed.expenses)) {
+              showToast('File backup tidak valid.', 'error');
+              return;
+            }
+            const ok = confirm(`Pulihkan ${parsed.expenses.length} transaksi dari backup?\nData yang ada sekarang (${state.expenses.length} transaksi) akan DIGANTI.`);
+            if (!ok) return;
+            state.expenses = [];
+            state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+            applyPersisted(parsed);
+            state.selectedClaimIds = [];
+            saveState();
+            renderAll();
+            renderDataModal();
+            showToast('Backup berhasil dipulihkan.');
+          };
+          reader.readAsText(file);
+        });
+        document.getElementById('btn-load-sample').addEventListener('click', () => {
+          loadSampleData();
+          dataModal.classList.add('hidden');
+        });
+        document.getElementById('btn-reset-all').addEventListener('click', () => {
+          if (!confirm('Hapus SEMUA transaksi, foto struk, dan kategori kustom?\nTindakan ini tidak bisa dibatalkan. Sebaiknya backup dulu.')) return;
+          state.expenses = [];
+          state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+          state.selectedClaimIds = [];
+          saveState();
+          renderAll();
+          renderDataModal();
+          showToast('Semua data dihapus.', 'info');
+        });
+
+        // ---- Tutup modal dengan tombol Esc atau klik area gelap ----
+        const closableModals = {
+          'modal-expense': closeExpenseModal,
+          'modal-live-camera': closeLiveCamera,
+          'modal-lightbox': () => document.getElementById('modal-lightbox').classList.add('hidden'),
+          'modal-categories': () => document.getElementById('modal-categories').classList.add('hidden'),
+          'modal-data': () => dataModal.classList.add('hidden'),
+          'modal-confirm-delete': () => { state.pendingDeleteId = null; document.getElementById('modal-confirm-delete').classList.add('hidden'); }
+        };
+        Object.entries(closableModals).forEach(([id, fn]) => {
+          const el = document.getElementById(id);
+          el.addEventListener('click', (e) => { if (e.target === el && id !== 'modal-expense') fn(); });
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          // Tutup modal paling atas yang sedang terbuka
+          const order = ['modal-confirm-delete', 'modal-lightbox', 'modal-live-camera', 'modal-categories', 'modal-data', 'modal-expense'];
+          const open = order.find(id => !document.getElementById(id).classList.contains('hidden'));
+          if (open) closableModals[open]();
+        });
+
+        // Perbarui "hari ini" bila aplikasi dibuka melewati tengah malam
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState !== 'visible') return;
+          const now = toLocalDateStr(new Date());
+          if (now !== TODAY_STR) {
+            TODAY_STR = now;
+            renderAll();
+          }
+        });
+      }
+
+      function downloadBlob(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function loadSampleData() {
+        if (state.expenses.length > 0 && !confirm('Tambahkan 6 transaksi contoh ke data Anda?')) return;
+        state.expenses = [...buildSampleExpenses(), ...state.expenses];
+        saveState();
+        renderAll();
+        showToast('Data contoh ditambahkan. Hapus kapan saja lewat menu Data.', 'info');
+      }
+
+      function renderDataModal() {
+        const info = document.getElementById('data-storage-info');
+        const withPhoto = state.expenses.filter(e => e.receiptDataUrl).length;
+        const base = `${state.expenses.length} transaksi, ${withPhoto} foto struk — disimpan di ${useIdb ? 'IndexedDB' : 'localStorage'}`;
+        info.textContent = base;
+        if (navigator.storage && navigator.storage.estimate) {
+          navigator.storage.estimate().then(({ usage, quota }) => {
+            const mb = (n) => (n / 1024 / 1024).toFixed(1);
+            info.textContent = `${base} (${mb(usage || 0)} MB dari ${mb(quota || 0)} MB tersedia)`;
+          }).catch(() => {});
+        }
+        document.getElementById('data-last-backup').textContent = state.lastBackup
+          ? `Backup terakhir: ${formatDateId(toLocalDateStr(new Date(state.lastBackup)))}`
+          : 'Backup terakhir: belum pernah';
+      }
+
+      async function init() {
+        bindEvents();
+        await loadState();
+        // Minta browser agar data tidak dihapus otomatis saat penyimpanan menipis
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+        renderAll();
+        refreshIcons();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

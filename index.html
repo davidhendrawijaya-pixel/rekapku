@@ -71,6 +71,11 @@
         <button id="btn-open-data" type="button" title="Data &amp; Backup" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
           <i data-lucide="database" class="w-4 h-4"></i>
         </button>
+        <button id="btn-account" type="button" title="Akun &amp; Sinkron" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 text-sm font-bold overflow-hidden ring-2 ring-white">
+          <img id="account-avatar" alt="" class="hidden w-full h-full object-cover" referrerpolicy="no-referrer" />
+          <span id="account-initial">?</span>
+        </button>
+        <span id="sync-dot" title="Status sinkron" class="-ml-3.5 mt-6 w-3 h-3 rounded-full border-2 border-white bg-slate-300 shrink-0"></span>
       </div>
     </div>
 
@@ -681,6 +686,64 @@
     </div>
   </div>
 
+  <!-- LAYAR LOGIN -->
+  <div id="screen-login" class="no-print hidden fixed inset-0 z-[60] bg-gradient-to-b from-indigo-600 to-indigo-800 flex items-center justify-center p-5">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-6 space-y-5 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto shadow">
+        <i data-lucide="receipt" class="w-7 h-7"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">RekapKu</h1>
+        <p class="text-sm text-slate-500">Pengeluaran Harian &amp; Klaim Kantor</p>
+      </div>
+      <button id="btn-google-login" type="button" class="w-full inline-flex items-center justify-center gap-3 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold shadow-sm transition disabled:opacity-50">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        <span>Masuk dengan Google</span>
+      </button>
+      <p id="login-error" class="hidden text-xs text-rose-600"></p>
+      <div class="text-[11px] text-slate-500 space-y-1.5 text-left bg-slate-50 rounded-xl p-3">
+        <p>&#128274; Data tiap orang tersimpan di <b>Google Drive akunnya sendiri</b> (folder aplikasi tersembunyi). Orang lain tidak bisa melihatnya.</p>
+        <p>&#128260; Login dengan akun yang sama di HP &amp; laptop agar data otomatis sinkron saat ada internet.</p>
+      </div>
+      <button id="btn-local-mode" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800 hover:underline">Lanjut tanpa akun (data hanya di perangkat ini)</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Akun & Sinkron -->
+  <div id="modal-account" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Akun &amp; Sinkron</h3>
+        <button id="btn-close-account" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div>
+          <p id="account-name" class="font-bold text-slate-900">-</p>
+          <p id="account-email" class="text-xs text-slate-500">-</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+          <p id="sync-status-text" class="font-semibold text-slate-800">-</p>
+          <p id="sync-last-text" class="mt-0.5">-</p>
+        </div>
+        <div id="account-actions-cloud" class="grid grid-cols-2 gap-2">
+          <button id="btn-sync-now" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-50">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Sinkron Sekarang</span>
+          </button>
+          <button id="btn-logout" type="button" class="inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
+            <i data-lucide="log-out" class="w-4 h-4"></i><span>Keluar</span>
+          </button>
+        </div>
+        <div id="account-actions-local" class="hidden">
+          <button id="btn-login-from-local" type="button" class="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+            <i data-lucide="log-in" class="w-4 h-4"></i><span>Masuk dengan Google untuk sinkron</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: Data & Backup -->
   <div id="modal-data" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
@@ -949,6 +1012,28 @@
 
       let useIdb = true;
 
+      // ---- Akun aktif: data tiap akun Google disimpan terpisah di perangkat ----
+      const auth = { user: null, token: null, tokenExp: 0, mode: null }; // mode: 'google' | 'local'
+      function userKey(base) {
+        return auth.mode === 'google' && auth.user ? `${base}::${auth.user.sub}` : base;
+      }
+      function dataKey() { return userKey(STORAGE_KEY); }
+
+      function newReceiptId() {
+        return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function resetStateData() {
+        state.expenses = [];
+        state.tombstones = {};
+        state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        state.claimProfile = { employeeName: '', department: '', period: '', position: '', claimNo: '' };
+        state.metaUpdatedAt = 0;
+        state.templatesMeta = {};
+        state.lastBackup = null;
+        state.selectedClaimIds = [];
+      }
+
       function applyPersisted(parsed) {
         if (!parsed || typeof parsed !== 'object') return false;
         if (Array.isArray(parsed.expenses)) state.expenses = parsed.expenses;
@@ -959,58 +1044,110 @@
           state.claimProfile = { ...state.claimProfile, ...parsed.claimProfile };
         }
         if (parsed.lastBackup) state.lastBackup = parsed.lastBackup;
+        if (parsed.tombstones && typeof parsed.tombstones === 'object') state.tombstones = { ...parsed.tombstones };
+        if (parsed.metaUpdatedAt) state.metaUpdatedAt = parsed.metaUpdatedAt;
+        if (parsed.templatesMeta) state.templatesMeta = { ...parsed.templatesMeta };
         return true;
       }
 
       function getPersistable() {
         return {
-          version: 2,
+          version: 3,
           expenses: state.expenses,
+          tombstones: state.tombstones || {},
           categories: state.categories,
           claimProfile: state.claimProfile,
+          metaUpdatedAt: state.metaUpdatedAt || 0,
+          templatesMeta: state.templatesMeta || {},
           lastBackup: state.lastBackup
         };
       }
 
+      // ---- Pelacakan perubahan (untuk sinkron antar perangkat) ----
+      let lastSig = new Map();
+      let lastMetaSig = '';
+      function recordSig(e) {
+        const { updatedAt, receiptDataUrl, ...rest } = e;
+        return JSON.stringify(rest);
+      }
+      function metaSig() {
+        return JSON.stringify({ c: state.categories, p: state.claimProfile });
+      }
+      function resetChangeTracking() {
+        lastSig = new Map(state.expenses.map(e => [e.id, recordSig(e)]));
+        lastMetaSig = metaSig();
+      }
+      // Beri cap waktu pada data yang berubah & catat yang dihapus. Mengembalikan true bila ada perubahan.
+      function trackChanges() {
+        const now = Date.now();
+        let changed = false;
+        if (!state.tombstones) state.tombstones = {};
+        const cur = new Map();
+        state.expenses.forEach((e) => {
+          if (e.receiptDataUrl && !e.receiptId) e.receiptId = newReceiptId();
+          const sig = recordSig(e);
+          if (lastSig.get(e.id) !== sig) { e.updatedAt = now; changed = true; }
+          cur.set(e.id, sig);
+        });
+        lastSig.forEach((_, id) => {
+          if (!cur.has(id)) { state.tombstones[id] = now; changed = true; }
+        });
+        lastSig = cur;
+        const ms = metaSig();
+        if (ms !== lastMetaSig) { state.metaUpdatedAt = now; lastMetaSig = ms; changed = true; }
+        return changed;
+      }
+
       async function loadState() {
+        resetStateData();
+        const key = dataKey();
         try {
-          const stored = await idbGet(STORAGE_KEY);
-          if (stored) { applyPersisted(stored); return; }
-          // Migrasi dari versi lama (localStorage) bila ada
-          let raw = null;
-          try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { /* abaikan */ }
-          if (raw) {
-            applyPersisted(JSON.parse(raw));
-            await idbSet(STORAGE_KEY, getPersistable());
-            try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* abaikan */ }
+          const stored = await idbGet(key);
+          if (stored) {
+            applyPersisted(stored);
+          } else if (key === STORAGE_KEY) {
+            // Migrasi dari versi lama (localStorage) bila ada
+            let raw = null;
+            try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { /* abaikan */ }
+            if (raw) {
+              applyPersisted(JSON.parse(raw));
+              await idbSet(STORAGE_KEY, getPersistable());
+              try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* abaikan */ }
+            }
           }
         } catch (e) {
           useIdb = false;
           try {
-            const raw = localStorage.getItem(STORAGE_KEY);
+            const raw = localStorage.getItem(key);
             if (raw) applyPersisted(JSON.parse(raw));
           } catch (e2) { /* abaikan */ }
         }
+        resetChangeTracking();
       }
 
       let saveQueue = Promise.resolve();
-      function saveState() {
+      // fromSync=true: simpan hasil gabungan sinkron tanpa menandai ada perubahan baru
+      function saveState(fromSync) {
+        if (fromSync) resetChangeTracking();
+        const changed = fromSync ? false : trackChanges();
         const snapshot = getPersistable();
+        const key = dataKey();
         saveQueue = saveQueue.then(async () => {
           if (useIdb) {
             try {
-              await idbSet(STORAGE_KEY, snapshot);
+              await idbSet(key, snapshot);
               return;
             } catch (e) {
               useIdb = false;
             }
           }
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+            localStorage.setItem(key, JSON.stringify(snapshot));
           } catch (e) {
             showToast('Gagal menyimpan: penyimpanan penuh. Backup data lalu hapus foto struk lama.', 'error');
           }
         });
+        if (changed) markDirty();
         return saveQueue;
       }
 
@@ -2155,10 +2292,13 @@
           if (id) {
             const idx = state.expenses.findIndex(x => x.id === id);
             if (idx !== -1) {
+              const prev = state.expenses[idx];
+              const receiptChanged = (state.currentDraftReceipt || null) !== (prev.receiptDataUrl || null);
               state.expenses[idx] = {
-                ...state.expenses[idx],
+                ...prev,
                 type, amount, date, category, claimStatus, merchant, notes, form,
-                receiptDataUrl: state.currentDraftReceipt
+                receiptDataUrl: receiptChanged ? state.currentDraftReceipt : prev.receiptDataUrl,
+                receiptId: receiptChanged ? (state.currentDraftReceipt ? newReceiptId() : null) : prev.receiptId
               };
             }
             showToast('Pengeluaran diperbarui.');
@@ -2475,7 +2615,8 @@
           dataModal.classList.add('hidden');
         });
         document.getElementById('btn-reset-all').addEventListener('click', () => {
-          if (!confirm('Hapus SEMUA transaksi, foto struk, dan kategori kustom?\nTindakan ini tidak bisa dibatalkan. Sebaiknya backup dulu.')) return;
+          const scope = auth.mode === 'google' ? `\n\nKarena Anda masuk sebagai ${auth.user.email}, data juga akan terhapus dari Google Drive dan SEMUA perangkat yang memakai akun ini.` : '';
+          if (!confirm('Hapus SEMUA transaksi, foto struk, dan kategori kustom?\nTindakan ini tidak bisa dibatalkan. Sebaiknya backup dulu.' + scope)) return;
           state.expenses = [];
           state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
           state.selectedClaimIds = [];
@@ -2851,7 +2992,7 @@
       async function getTemplate(kind) {
         if (templateCache[kind] !== undefined) return templateCache[kind];
         let tpl = null;
-        try { tpl = await idbGet(TPL_KEYS[kind]); } catch (e) { tpl = null; }
+        try { tpl = await idbGet(userKey(TPL_KEYS[kind])); } catch (e) { tpl = null; }
         templateCache[kind] = tpl || null;
         return templateCache[kind];
       }
@@ -2882,8 +3023,11 @@
             if (!kind) { showToast(`"${file.name}" bukan form klaim yang dikenali.`, 'error'); continue; }
             filler.analyze(ws); // pastikan strukturnya bisa diisi
             const tpl = { name: file.name, buffer, uploadedAt: new Date().toISOString() };
-            await idbSet(TPL_KEYS[kind], tpl);
+            await idbSet(userKey(TPL_KEYS[kind]), tpl);
             templateCache[kind] = tpl;
+            state.templatesMeta = { ...(state.templatesMeta || {}), [kind]: tpl.uploadedAt };
+            saveState();
+            markDirty();
             saved.push(TPL_LABEL[kind]);
           } catch (err) {
             showToast(`Gagal membaca "${file.name}": ${err.message}`, 'error');
@@ -2946,15 +3090,493 @@
         document.getElementById('btn-export-office-form').addEventListener('click', exportOfficeForms);
       }
 
+      // =====================================================================
+      //  LOGIN GOOGLE & SINKRON GOOGLE DRIVE (folder aplikasi tersembunyi)
+      // =====================================================================
+      // Client ID OAuth dari Google Cloud Console (jenis: Web application).
+      const GOOGLE_CLIENT_ID = '';
+      const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+      const OAUTH_SCOPES = `${DRIVE_SCOPE} openid email profile`;
+      const SESSION_KEY = 'rekapku_session';
+      const DATA_FILE = 'rekapku-data.json';
+      const TPL_FILE = { daily: 'template-daily.xlsx', ent: 'template-ent.xlsx' };
+      const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+      const sync = { dirty: false, running: false, again: false, timer: null, status: 'idle', lastAt: null, error: '' };
+      let gisLoading = null;
+      let tokenClient = null;
+
+      function loadGis() {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
+        if (gisLoading) return gisLoading;
+        gisLoading = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://accounts.google.com/gsi/client';
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => { gisLoading = null; reject(new Error('Tidak bisa menghubungi Google (cek internet).')); };
+          document.head.appendChild(s);
+        });
+        return gisLoading;
+      }
+
+      function readSession() {
+        try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; }
+      }
+      function writeSession() {
+        try {
+          if (!auth.mode) { localStorage.removeItem(SESSION_KEY); return; }
+          localStorage.setItem(SESSION_KEY, JSON.stringify({
+            mode: auth.mode, user: auth.user,
+            token: auth.token, tokenExp: auth.tokenExp,
+            lastSyncAt: sync.lastAt
+          }));
+        } catch (e) { /* abaikan */ }
+      }
+
+      function hasValidToken() { return !!auth.token && Date.now() < auth.tokenExp; }
+
+      // Minta token akses Google. prompt '' = tanpa tanya ulang bila sudah pernah setuju.
+      async function requestToken(prompt) {
+        if (!GOOGLE_CLIENT_ID) throw new Error('Login Google belum dikonfigurasi (Client ID kosong).');
+        await loadGis();
+        if (!tokenClient) {
+          tokenClient = google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: OAUTH_SCOPES, callback: () => {} });
+        }
+        return new Promise((resolve, reject) => {
+          tokenClient.callback = (resp) => {
+            if (resp.error) return reject(new Error(resp.error_description || resp.error));
+            if (!google.accounts.oauth2.hasGrantedAllScopes(resp, DRIVE_SCOPE)) {
+              return reject(new Error('Izin Google Drive tidak diberikan. Centang izin Drive agar data bisa disinkron.'));
+            }
+            auth.token = resp.access_token;
+            auth.tokenExp = Date.now() + (Number(resp.expires_in || 3600) - 120) * 1000;
+            writeSession();
+            resolve();
+          };
+          tokenClient.error_callback = (err) => reject(new Error(err && err.type === 'popup_closed' ? 'Jendela login ditutup.' : 'Login dibatalkan / popup diblokir browser.'));
+          const opts = { prompt };
+          if (auth.user && auth.user.email) opts.hint = auth.user.email;
+          tokenClient.requestAccessToken(opts);
+        });
+      }
+
+      class AuthNeeded extends Error {}
+
+      async function driveFetch(url, opts = {}) {
+        if (!hasValidToken()) throw new AuthNeeded('Perlu login ulang');
+        const res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${auth.token}` } });
+        if (res.status === 401) { auth.token = null; writeSession(); throw new AuthNeeded('Sesi Google habis'); }
+        if (!res.ok) {
+          let msg = res.status + '';
+          try { const j = await res.json(); msg = (j.error && j.error.message) || msg; } catch (e) { /* abaikan */ }
+          throw new Error('Google Drive: ' + msg);
+        }
+        return res;
+      }
+
+      async function driveListFiles() {
+        const files = {};
+        let pageToken = '';
+        do {
+          const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,modifiedTime)${pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''}`;
+          const j = await (await driveFetch(url)).json();
+          (j.files || []).forEach(f => { files[f.name] = f; });
+          pageToken = j.nextPageToken || '';
+        } while (pageToken);
+        return files;
+      }
+
+      async function driveUpload(existing, name, body, mime) {
+        if (existing) {
+          await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media`, {
+            method: 'PATCH', headers: { 'Content-Type': mime }, body
+          });
+          return existing;
+        }
+        const boundary = 'rk' + Math.random().toString(36).slice(2);
+        const meta = JSON.stringify({ name, parents: ['appDataFolder'] });
+        const blob = new Blob([
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${mime}\r\n\r\n`,
+          body,
+          `\r\n--${boundary}--`
+        ]);
+        const res = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name', {
+          method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: blob
+        });
+        return res.json();
+      }
+
+      async function driveDelete(file) {
+        try { await driveFetch(`https://www.googleapis.com/drive/v3/files/${file.id}`, { method: 'DELETE' }); } catch (e) { /* abaikan */ }
+      }
+
+      function toRemoteRecord(e) {
+        const { receiptDataUrl, ...rest } = e;
+        return rest;
+      }
+
+      // Gabungkan data lokal & Drive: per transaksi yang paling baru diubah yang dipakai; yang dihapus tetap terhapus.
+      function mergeData(local, remote) {
+        if (!remote) return { ...local, expenses: local.expenses.slice() };
+        const tomb = { ...(remote.tombstones || {}) };
+        Object.entries(local.tombstones || {}).forEach(([id, t]) => { tomb[id] = Math.max(tomb[id] || 0, t); });
+        const localById = new Map(local.expenses.map(e => [e.id, e]));
+        const byId = new Map();
+        (remote.expenses || []).forEach((r) => {
+          const l = localById.get(r.id);
+          // Pakai foto lokal bila struknya sama, supaya tidak perlu diunduh lagi
+          byId.set(r.id, l && l.receiptId && l.receiptId === r.receiptId ? { ...r, receiptDataUrl: l.receiptDataUrl } : { ...r });
+        });
+        local.expenses.forEach((l) => {
+          const r = byId.get(l.id);
+          if (!r || (l.updatedAt || 0) > (r.updatedAt || 0)) byId.set(l.id, l);
+        });
+        const cutoff = Date.now() - 180 * 86400000;
+        Object.keys(tomb).forEach((id) => { if (tomb[id] < cutoff) delete tomb[id]; });
+        const expenses = [...byId.values()].filter(e => !(tomb[e.id] && tomb[e.id] >= (e.updatedAt || 0)));
+        const localMetaNewer = (local.metaUpdatedAt || 0) > (remote.metaUpdatedAt || 0);
+        const templatesMeta = { ...(remote.templatesMeta || {}) };
+        Object.entries(local.templatesMeta || {}).forEach(([k, t]) => { if (!templatesMeta[k] || t > templatesMeta[k]) templatesMeta[k] = t; });
+        return {
+          version: 3,
+          expenses,
+          tombstones: tomb,
+          categories: localMetaNewer ? local.categories : (remote.categories || local.categories),
+          claimProfile: localMetaNewer ? local.claimProfile : { ...local.claimProfile, ...(remote.claimProfile || {}) },
+          metaUpdatedAt: Math.max(local.metaUpdatedAt || 0, remote.metaUpdatedAt || 0),
+          templatesMeta,
+          lastBackup: local.lastBackup
+        };
+      }
+
+      function remoteJson(data) {
+        return JSON.stringify({
+          version: 3,
+          expenses: data.expenses.map(toRemoteRecord),
+          tombstones: data.tombstones,
+          categories: data.categories,
+          claimProfile: data.claimProfile,
+          metaUpdatedAt: data.metaUpdatedAt,
+          templatesMeta: data.templatesMeta
+        });
+      }
+
+      function setSyncStatus(status, error) {
+        sync.status = status;
+        sync.error = error || '';
+        renderAccountUi();
+      }
+
+      function markDirty() {
+        if (auth.mode !== 'google') return;
+        sync.dirty = true;
+        renderAccountUi();
+        clearTimeout(sync.timer);
+        sync.timer = setTimeout(() => syncNow(false), 3000);
+      }
+
+      // interactive=true bila dipicu tombol (boleh membuka popup Google)
+      async function syncNow(interactive) {
+        if (auth.mode !== 'google') return;
+        if (sync.running) { sync.again = true; return; }
+        if (!navigator.onLine) { setSyncStatus('offline'); return; }
+        if (!hasValidToken()) {
+          if (!interactive) { setSyncStatus('needAuth'); return; }
+          try { await requestToken(''); } catch (e) { setSyncStatus('needAuth', e.message); return; }
+        }
+        sync.running = true;
+        sync.again = false;
+        sync.dirty = false;
+        setSyncStatus('syncing');
+        const accountAtStart = auth.user && auth.user.sub;
+        try {
+          await saveQueue;
+          const files = await driveListFiles();
+          let remote = null;
+          if (files[DATA_FILE]) {
+            const txt = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${files[DATA_FILE].id}?alt=media`)).text();
+            try { remote = JSON.parse(txt); } catch (e) { remote = null; }
+          }
+          if (!auth.user || auth.user.sub !== accountAtStart) return; // akun berganti di tengah jalan
+
+          // Perubahan lokal yang terjadi sejak penyimpanan terakhir ikut dicatat
+          if (trackChanges()) sync.dirty = false;
+          const merged = mergeData(getPersistable(), remote);
+
+          // Unggah foto struk yang belum ada di Drive
+          for (const e of merged.expenses) {
+            if (e.receiptId && e.receiptDataUrl && !files['receipt-' + e.receiptId + '.txt']) {
+              const f = await driveUpload(null, 'receipt-' + e.receiptId + '.txt', e.receiptDataUrl, 'text/plain');
+              files['receipt-' + e.receiptId + '.txt'] = f;
+            }
+          }
+          // Unduh foto struk yang dibuat di perangkat lain
+          let downloaded = 0;
+          for (const e of merged.expenses) {
+            const f = e.receiptId && !e.receiptDataUrl && files['receipt-' + e.receiptId + '.txt'];
+            if (f) {
+              e.receiptDataUrl = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).text();
+              downloaded++;
+            }
+          }
+
+          // Template form kantor
+          for (const kind of ['daily', 'ent']) {
+            const local = await getTemplate(kind);
+            const remoteAt = (remote && remote.templatesMeta && remote.templatesMeta[kind]) || '';
+            const localAt = (local && local.uploadedAt) || '';
+            if (local && (!files[TPL_FILE[kind]] || localAt > remoteAt)) {
+              files[TPL_FILE[kind]] = await driveUpload(files[TPL_FILE[kind]], TPL_FILE[kind], new Blob([local.buffer]), XLSX_MIME);
+              merged.templatesMeta[kind] = localAt;
+            } else if (files[TPL_FILE[kind]] && remoteAt && remoteAt > localAt) {
+              const buffer = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${files[TPL_FILE[kind]].id}?alt=media`)).arrayBuffer();
+              const tpl = { name: TPL_FILE[kind], buffer, uploadedAt: remoteAt };
+              await idbSet(userKey(TPL_KEYS[kind]), tpl);
+              templateCache[kind] = tpl;
+            }
+          }
+
+          // Simpan data gabungan ke Drive bila berbeda
+          const out = remoteJson(merged);
+          if (!remote || out !== remoteJson({ ...remote, expenses: remote.expenses || [] })) {
+            files[DATA_FILE] = await driveUpload(files[DATA_FILE], DATA_FILE, out, 'application/json');
+          }
+
+          // Bersihkan foto struk yang sudah tidak dipakai
+          const used = new Set(merged.expenses.map(e => e.receiptId).filter(Boolean));
+          for (const [name, f] of Object.entries(files)) {
+            const m = name.match(/^receipt-(.+)\.txt$/);
+            if (m && !used.has(m[1])) await driveDelete(f);
+          }
+
+          // Terapkan hasil gabungan ke aplikasi (perubahan yang dibuat selama sinkron tetap dipertahankan)
+          const selected = state.selectedClaimIds;
+          let final = merged;
+          if (trackChanges()) {
+            final = mergeData(getPersistable(), merged);
+            sync.again = true;
+          }
+          applyPersisted(final);
+          state.expenses = final.expenses;
+          state.selectedClaimIds = selected.filter(id => merged.expenses.some(e => e.id === id));
+          await saveState(true);
+          sync.lastAt = new Date().toISOString();
+          writeSession();
+          renderAll();
+          setSyncStatus('ok');
+          if (downloaded && interactive) showToast(`${downloaded} foto struk diunduh dari perangkat lain.`, 'info');
+        } catch (err) {
+          if (err instanceof AuthNeeded) setSyncStatus('needAuth');
+          else setSyncStatus(navigator.onLine ? 'error' : 'offline', err.message);
+          sync.dirty = true;
+        } finally {
+          sync.running = false;
+          if (sync.again || (sync.dirty && sync.status === 'ok')) {
+            clearTimeout(sync.timer);
+            sync.timer = setTimeout(() => syncNow(false), 1500);
+          }
+        }
+      }
+
+      function timeAgo(iso) {
+        if (!iso) return 'belum pernah';
+        const d = new Date(iso);
+        const sameDay = toLocalDateStr(d) === toLocalDateStr(new Date());
+        const hm = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        return sameDay ? `hari ini ${hm}` : `${formatDateId(toLocalDateStr(d))} ${hm}`;
+      }
+
+      function renderAccountUi() {
+        const img = document.getElementById('account-avatar');
+        const initial = document.getElementById('account-initial');
+        const dot = document.getElementById('sync-dot');
+        const isGoogle = auth.mode === 'google' && auth.user;
+        if (isGoogle && auth.user.picture) {
+          img.src = auth.user.picture; img.classList.remove('hidden'); initial.classList.add('hidden');
+        } else {
+          img.classList.add('hidden'); initial.classList.remove('hidden');
+          initial.textContent = isGoogle ? (auth.user.name || auth.user.email || '?').trim().charAt(0).toUpperCase() : '?';
+        }
+        const map = {
+          ok: ['bg-emerald-500', 'Tersinkron dengan Google Drive'],
+          syncing: ['bg-sky-500 animate-pulse', 'Sedang menyinkron...'],
+          needAuth: ['bg-amber-500', 'Ketuk "Sinkron Sekarang" untuk menyambung ke Google'],
+          offline: ['bg-slate-400', 'Offline — perubahan disimpan di perangkat, sinkron saat online'],
+          error: ['bg-rose-500', 'Sinkron gagal'],
+          idle: ['bg-slate-300', 'Belum sinkron']
+        };
+        let [cls, text] = isGoogle ? (map[sync.status] || map.idle) : ['bg-slate-300', 'Mode lokal — data hanya di perangkat ini'];
+        if (isGoogle && sync.dirty && sync.status === 'ok') { cls = 'bg-amber-400'; text = 'Ada perubahan, menunggu sinkron...'; }
+        dot.className = `-ml-3.5 mt-6 w-3 h-3 rounded-full border-2 border-white shrink-0 ${cls}`;
+        dot.title = text;
+        document.getElementById('account-name').textContent = isGoogle ? (auth.user.name || auth.user.email) : 'Mode lokal (tanpa akun)';
+        document.getElementById('account-email').textContent = isGoogle ? auth.user.email : 'Data tidak tersinkron ke perangkat lain.';
+        document.getElementById('sync-status-text').textContent = text + (sync.error && isGoogle ? `: ${sync.error}` : '');
+        document.getElementById('sync-last-text').textContent = isGoogle ? `Sinkron terakhir: ${timeAgo(sync.lastAt)}` : 'Masuk dengan Google untuk menyimpan data di Drive Anda.';
+        document.getElementById('account-actions-cloud').classList.toggle('hidden', !isGoogle);
+        document.getElementById('account-actions-local').classList.toggle('hidden', !!isGoogle);
+        document.getElementById('btn-sync-now').disabled = sync.status === 'syncing';
+      }
+
+      function showLoginScreen(show, error) {
+        document.getElementById('screen-login').classList.toggle('hidden', !show);
+        const errEl = document.getElementById('login-error');
+        const msg = error || (!GOOGLE_CLIENT_ID ? 'Login Google belum diaktifkan oleh admin aplikasi. Sementara gunakan mode tanpa akun.' : '');
+        errEl.textContent = msg;
+        errEl.classList.toggle('hidden', !msg);
+        document.getElementById('btn-google-login').disabled = !GOOGLE_CLIENT_ID;
+        refreshIcons();
+      }
+
+      async function enterApp() {
+        templateCache.daily = undefined;
+        templateCache.ent = undefined;
+        await loadState();
+        renderAll();
+        renderAccountUi();
+        showLoginScreen(false);
+      }
+
+      async function loginWithGoogle() {
+        const btn = document.getElementById('btn-google-login');
+        btn.disabled = true;
+        try {
+          auth.user = null;
+          await requestToken('select_account');
+          const info = await (await driveFetch('https://www.googleapis.com/oauth2/v3/userinfo')).json();
+          const wasLocal = auth.mode === 'local';
+          auth.mode = 'google';
+          auth.user = { sub: info.sub, email: info.email, name: info.name || info.email, picture: info.picture || '' };
+          sync.lastAt = null;
+          writeSession();
+          await maybeMoveLocalData(wasLocal);
+          await enterApp();
+          showToast(`Masuk sebagai ${auth.user.email}`);
+          syncNow(true);
+        } catch (err) {
+          auth.token = null;
+          showLoginScreen(true, err.message);
+          if (auth.mode === 'local') { showLoginScreen(false); showToast(err.message, 'error'); }
+        } finally {
+          btn.disabled = !GOOGLE_CLIENT_ID;
+        }
+      }
+
+      // Tawarkan memindahkan data yang dicatat tanpa akun ke akun Google yang baru masuk
+      async function maybeMoveLocalData() {
+        let anon = null;
+        try { anon = await idbGet(STORAGE_KEY); } catch (e) { anon = null; }
+        if (!anon || !Array.isArray(anon.expenses) || anon.expenses.length === 0) return;
+        const ok = confirm(`Ada ${anon.expenses.length} transaksi yang dicatat tanpa akun di perangkat ini.\nPindahkan ke akun ${auth.user.email}? (akan ikut tersinkron ke Google Drive)`);
+        if (!ok) return;
+        let mine = null;
+        try { mine = await idbGet(`${STORAGE_KEY}::${auth.user.sub}`); } catch (e) { mine = null; }
+        const now = Date.now();
+        const moved = anon.expenses.map(e => ({ ...e, updatedAt: now, receiptId: e.receiptDataUrl ? (e.receiptId || newReceiptId()) : e.receiptId }));
+        const base = mine || { version: 3, expenses: [], tombstones: {}, categories: anon.categories, claimProfile: anon.claimProfile, metaUpdatedAt: now };
+        const ids = new Set(base.expenses.map(e => e.id));
+        base.expenses = [...base.expenses, ...moved.filter(e => !ids.has(e.id))];
+        await idbSet(`${STORAGE_KEY}::${auth.user.sub}`, base);
+        for (const kind of ['daily', 'ent']) {
+          try {
+            const tpl = await idbGet(TPL_KEYS[kind]);
+            if (tpl && !(await idbGet(`${TPL_KEYS[kind]}::${auth.user.sub}`))) {
+              await idbSet(`${TPL_KEYS[kind]}::${auth.user.sub}`, tpl);
+              base.templatesMeta = { ...(base.templatesMeta || {}), [kind]: tpl.uploadedAt };
+              await idbSet(`${STORAGE_KEY}::${auth.user.sub}`, base);
+            }
+          } catch (e) { /* abaikan */ }
+        }
+        await idbSet(STORAGE_KEY, { version: 3, expenses: [], tombstones: {} });
+        // Supaya transaksi pindahan ikut diunggah: tandai sebagai perubahan
+        setTimeout(() => markDirty(), 0);
+      }
+
+      async function logout() {
+        if (auth.mode === 'google') {
+          if (sync.dirty || sync.status !== 'ok') await syncNow(true);
+          const synced = sync.status === 'ok' && !sync.dirty;
+          if (!synced && !confirm('Ada perubahan yang BELUM tersinkron ke Google Drive.\nTetap keluar? (data tetap tersimpan di perangkat ini dan akan disinkron saat Anda masuk lagi)')) return;
+          if (synced) {
+            // Data aman di Drive: hapus salinan di perangkat ini (penting untuk perangkat bersama)
+            try {
+              await idbSet(dataKey(), null);
+              for (const kind of ['daily', 'ent']) await idbSet(userKey(TPL_KEYS[kind]), null);
+            } catch (e) { /* abaikan */ }
+          }
+          try { if (auth.token && window.google) google.accounts.oauth2.revoke(auth.token, () => {}); } catch (e) { /* abaikan */ }
+        }
+        auth.mode = null; auth.user = null; auth.token = null; auth.tokenExp = 0;
+        sync.dirty = false; sync.status = 'idle'; sync.lastAt = null;
+        writeSession();
+        document.getElementById('modal-account').classList.add('hidden');
+        resetStateData();
+        renderAll();
+        showLoginScreen(true);
+      }
+
+      function bindAccountEvents() {
+        document.getElementById('btn-google-login').addEventListener('click', loginWithGoogle);
+        document.getElementById('btn-login-from-local').addEventListener('click', () => {
+          document.getElementById('modal-account').classList.add('hidden');
+          loginWithGoogle();
+        });
+        document.getElementById('btn-local-mode').addEventListener('click', async () => {
+          auth.mode = 'local'; auth.user = null;
+          writeSession();
+          await enterApp();
+        });
+        document.getElementById('btn-account').addEventListener('click', () => {
+          renderAccountUi();
+          document.getElementById('modal-account').classList.remove('hidden');
+          refreshIcons();
+        });
+        document.getElementById('btn-close-account').addEventListener('click', () => document.getElementById('modal-account').classList.add('hidden'));
+        document.getElementById('modal-account').addEventListener('click', (e) => { if (e.target.id === 'modal-account') e.currentTarget.classList.add('hidden'); });
+        document.getElementById('btn-sync-now').addEventListener('click', () => syncNow(true));
+        document.getElementById('btn-logout').addEventListener('click', logout);
+        window.addEventListener('online', () => syncNow(false));
+        window.addEventListener('offline', () => { if (auth.mode === 'google') setSyncStatus('offline'); });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') syncNow(false);
+        });
+        // Sesi Google habis (token berlaku ±1 jam): sambungkan lagi pada sentuhan pertama pengguna
+        let autoReauthTried = false;
+        document.addEventListener('pointerdown', () => {
+          if (autoReauthTried || auth.mode !== 'google' || sync.status !== 'needAuth' || !navigator.onLine || !GOOGLE_CLIENT_ID) return;
+          autoReauthTried = true;
+          syncNow(true);
+        }, true);
+        // Sinkron berkala selama aplikasi terbuka
+        setInterval(() => { if (document.visibilityState === 'visible') syncNow(false); }, 120000);
+      }
+
       async function init() {
         bindEvents();
         bindOfficeFormEvents();
-        await loadState();
+        bindAccountEvents();
         // Minta browser agar data tidak dihapus otomatis saat penyimpanan menipis
         if (navigator.storage && navigator.storage.persist) {
           navigator.storage.persist().catch(() => {});
         }
-        renderAll();
+        const session = readSession();
+        if (session && session.mode === 'google' && session.user) {
+          auth.mode = 'google';
+          auth.user = session.user;
+          auth.token = session.token || null;
+          auth.tokenExp = session.tokenExp || 0;
+          sync.lastAt = session.lastSyncAt || null;
+          await enterApp();
+          syncNow(false);
+          if (GOOGLE_CLIENT_ID) loadGis().catch(() => {});
+        } else if (session && session.mode === 'local') {
+          auth.mode = 'local';
+          await enterApp();
+        } else {
+          renderAccountUi();
+          showLoginScreen(true);
+        }
         refreshIcons();
       }
 

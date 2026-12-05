@@ -277,18 +277,41 @@
         </div>
 
         <!-- Claim Profile Inputs -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
-            <label for="claim-employee-name" class="block text-xs font-semibold text-slate-600 mb-1">Nama Pengaju</label>
+            <label for="claim-employee-name" class="block text-xs font-semibold text-slate-600 mb-1">Nama Pengaju (Name)</label>
             <input id="claim-employee-name" type="text" placeholder="cth: Budi Santoso" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label for="claim-department" class="block text-xs font-semibold text-slate-600 mb-1">Divisi / Proyek</label>
-            <input id="claim-department" type="text" placeholder="cth: Operasional / Klien ABC" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="claim-position" class="block text-xs font-semibold text-slate-600 mb-1">Jabatan (Position)</label>
+            <input id="claim-position" type="text" placeholder="cth: Sales Supervisor" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="claim-department" class="block text-xs font-semibold text-slate-600 mb-1">Department</label>
+            <input id="claim-department" type="text" placeholder="cth: Marketing / Sales" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="claim-no" class="block text-xs font-semibold text-slate-600 mb-1">No. Klaim (No)</label>
+            <input id="claim-no" type="text" placeholder="cth: 001/CLM/XII/2026" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label for="claim-period" class="block text-xs font-semibold text-slate-600 mb-1">Periode / Judul Klaim</label>
             <input id="claim-period" type="text" placeholder="cth: Klaim Minggu 1 Des 2026" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Template form kantor (Excel) -->
+        <div class="no-print rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="text-xs text-slate-700 space-y-1">
+            <p class="font-bold text-emerald-800 flex items-center gap-1.5"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i>Form Klaim Kantor (Excel)</p>
+            <p id="tpl-status" class="text-slate-600">Memeriksa template...</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-upload-templates" type="button" class="px-3 py-2 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold">Unggah Template</button>
+            <button id="btn-export-office-form" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">
+              <i data-lucide="file-down" class="w-4 h-4"></i><span>Buat Form Kantor (.xlsx)</span>
+            </button>
+            <input id="input-template-files" type="file" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
           </div>
         </div>
 
@@ -515,6 +538,67 @@
           <label for="input-notes" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan</label>
           <textarea id="input-notes" rows="2" placeholder="No. proyek, nama klien, atau keterangan tambahan..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
+
+        <!-- Detail untuk Form Klaim Kantor (hanya pengeluaran kantor) -->
+        <details id="field-office-form" class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3" open>
+          <summary class="text-xs font-bold uppercase tracking-wider text-emerald-800 cursor-pointer select-none">Detail Form Klaim Kantor (opsional)</summary>
+          <div class="mt-3 space-y-3">
+            <div>
+              <label for="input-form-kind" class="block text-xs font-semibold text-slate-700 mb-1">Masuk ke form</label>
+              <select id="input-form-kind" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="auto">Otomatis dari kategori</option>
+                <option value="daily">Claim Expense Daily (harian)</option>
+                <option value="ent">Entertainment Claim (jamuan)</option>
+              </select>
+              <p id="form-kind-hint" class="mt-1 text-[11px] text-slate-500"></p>
+            </div>
+            <div id="office-daily-fields" class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="input-loc-from" class="block text-xs font-semibold text-slate-700 mb-1">Lokasi dari</label>
+                <input id="input-loc-from" type="text" placeholder="cth: Kantor Slipi" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="input-loc-to" class="block text-xs font-semibold text-slate-700 mb-1">Lokasi tujuan</label>
+                <input id="input-loc-to" type="text" placeholder="cth: Toko Maju Bekasi" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <div id="office-ent-fields" class="hidden space-y-2">
+              <div>
+                <label for="input-ent-address" class="block text-xs font-semibold text-slate-700 mb-1">Alamat tempat entertain</label>
+                <input id="input-ent-address" type="text" placeholder="cth: Jl. Senayan No. 1, Jakarta" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="input-ent-guest" class="block text-xs font-semibold text-slate-700 mb-1">Nama tamu</label>
+                  <input id="input-ent-guest" type="text" placeholder="Yang di-entertain" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="input-ent-guest-pos" class="block text-xs font-semibold text-slate-700 mb-1">Jabatan tamu</label>
+                  <input id="input-ent-guest-pos" type="text" placeholder="cth: Owner / Purchasing" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="input-ent-customer" class="block text-xs font-semibold text-slate-700 mb-1">Nama customer</label>
+                  <input id="input-ent-customer" type="text" placeholder="Perusahaan / toko" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="input-ent-business" class="block text-xs font-semibold text-slate-700 mb-1">Jenis usaha</label>
+                  <input id="input-ent-business" type="text" placeholder="cth: Toko bangunan" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="input-person-involved" class="block text-xs font-semibold text-slate-700 mb-1">Person involved</label>
+                <input id="input-person-involved" type="text" placeholder="Siapa saja yang terlibat" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="input-agenda" class="block text-xs font-semibold text-slate-700 mb-1">Agenda / topik</label>
+                <input id="input-agenda" type="text" placeholder="cth: Kunjungan outlet" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">"Catatan Tambahan" di atas masuk ke kolom <i>In Details</i> pada form.</p>
+          </div>
+        </details>
 
         <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
           <button id="btn-cancel-expense" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Batal</button>
@@ -835,7 +919,9 @@
         claimProfile: {
           employeeName: '',
           department: '',
-          period: ''
+          period: '',
+          position: '',
+          claimNo: ''
         },
         lastBackup: null,
         activeTab: 'semua',
@@ -1347,6 +1433,9 @@
         document.getElementById('claim-employee-name').value = state.claimProfile.employeeName;
         document.getElementById('claim-department').value = state.claimProfile.department;
         document.getElementById('claim-period').value = state.claimProfile.period;
+        document.getElementById('claim-position').value = state.claimProfile.position || '';
+        document.getElementById('claim-no').value = state.claimProfile.claimNo || '';
+        renderTemplateStatus();
         document.getElementById('claim-date-from').value = state.claimDateFrom;
         document.getElementById('claim-date-to').value = state.claimDateTo;
 
@@ -1379,7 +1468,9 @@
                   <p class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(item.merchant)}</p>
                   ${item.notes ? `<p class="text-xs text-slate-500">${escapeHtml(item.notes)}</p>` : ''}
                 </td>
-                <td class="py-3 px-2 text-xs text-slate-600">${escapeHtml(item.category)}</td>
+                <td class="py-3 px-2 text-xs text-slate-600">${escapeHtml(item.category)}
+                  <span class="no-print block mt-0.5 text-[10px] font-semibold ${resolveFormKind(item) === 'ent' ? 'text-pink-700' : 'text-emerald-700'}">${resolveFormKind(item) === 'ent' ? 'Form Entertainment' : 'Form Expense Daily'}</span>
+                </td>
                 <td class="py-3 px-2 whitespace-nowrap">${proofBtn}</td>
                 <td class="py-3 px-2 whitespace-nowrap">${getClaimBadgeHtml(item.claimStatus)}</td>
                 <td class="py-3 px-2 text-right font-bold text-slate-900 whitespace-nowrap">${formatRp(item.amount)}</td>
@@ -1436,10 +1527,12 @@
           btnK.className = 'type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-indigo-700 shadow-sm';
           btnP.className = 'type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900';
           fieldClaim.classList.remove('hidden');
+          document.getElementById('field-office-form').classList.remove('hidden');
         } else {
           btnP.className = 'type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-white text-sky-700 shadow-sm';
           btnK.className = 'type-toggle-btn py-2.5 px-3 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900';
           fieldClaim.classList.add('hidden');
+          document.getElementById('field-office-form').classList.add('hidden');
         }
 
         const catSelect = document.getElementById('input-category');
@@ -1789,6 +1882,7 @@
           document.getElementById('input-claim-status').value = item.claimStatus || 'belum';
           document.getElementById('input-merchant').value = item.merchant;
           document.getElementById('input-notes').value = item.notes || '';
+          setOfficeFormFields(item.form || {});
           setReceiptPreview(item.receiptDataUrl || null);
         } else {
           document.getElementById('modal-expense-title').textContent = 'Catat Pengeluaran Baru';
@@ -1796,8 +1890,10 @@
           const defaultType = state.activeTab === 'personal' ? 'personal' : 'kantor';
           setFormType(defaultType);
           document.getElementById('input-date').value = TODAY_STR;
+          setOfficeFormFields({});
           setReceiptPreview(null);
         }
+        updateOfficeFormKindUi();
 
         modal.classList.remove('hidden');
         refreshIcons();
@@ -2049,6 +2145,7 @@
           const claimStatus = type === 'kantor' ? document.getElementById('input-claim-status').value : 'belum';
           const merchant = document.getElementById('input-merchant').value.trim();
           const notes = document.getElementById('input-notes').value.trim();
+          const form = type === 'kantor' ? getOfficeFormFields() : undefined;
 
           if (!amount || amount <= 0 || !merchant || !date) {
             showToast('Lengkapi nominal, tanggal, dan keperluan.', 'error');
@@ -2060,7 +2157,7 @@
             if (idx !== -1) {
               state.expenses[idx] = {
                 ...state.expenses[idx],
-                type, amount, date, category, claimStatus, merchant, notes,
+                type, amount, date, category, claimStatus, merchant, notes, form,
                 receiptDataUrl: state.currentDraftReceipt
               };
             }
@@ -2068,7 +2165,7 @@
           } else {
             state.expenses.unshift({
               id: 'exp-' + Date.now(),
-              type, amount, date, category, claimStatus, merchant, notes,
+              type, amount, date, category, claimStatus, merchant, notes, form,
               receiptDataUrl: state.currentDraftReceipt
             });
             showToast('Pengeluaran berhasil dicatat!');
@@ -2186,6 +2283,12 @@
         });
 
         // Claim View events
+        ['claim-position', 'claim-no'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            state.claimProfile[id === 'claim-position' ? 'position' : 'claimNo'] = e.target.value;
+            saveState();
+          });
+        });
         ['claim-employee-name', 'claim-department', 'claim-period'].forEach((id) => {
           document.getElementById(id).addEventListener('input', (e) => {
             if (id === 'claim-employee-name') state.claimProfile.employeeName = e.target.value;
@@ -2449,8 +2552,403 @@
           : 'Backup terakhir: belum pernah';
       }
 
+      // =====================================================================
+      //  FORM KLAIM KANTOR (Excel) — isi template .xlsx milik kantor
+      // =====================================================================
+      const EXCELJS_SRC = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+      const TPL_KEYS = { daily: 'tpl_daily', ent: 'tpl_ent' };
+      const TPL_LABEL = { daily: 'Claim Expense Daily', ent: 'Entertainment Claim' };
+      const templateCache = { daily: undefined, ent: undefined };
+      let excelJsLoading = null;
+
+      // Modul pengisi template form klaim kantor (ExcelJS). Dipakai di browser & diuji di node.
+      function claimFormFiller(ExcelJS) {
+        const norm = (v) => {
+          if (v == null) return '';
+          if (typeof v === 'object') {
+            if (v.richText) return v.richText.map(r => r.text).join('');
+            if (v.formula) return '';
+            if (v.text) return String(v.text);
+            return '';
+          }
+          return String(v);
+        };
+        const up = (v) => norm(v).toUpperCase().replace(/\s+/g, ' ').trim();
+
+        function detectKind(ws) {
+          for (let r = 1; r <= 25; r++) {
+            const row = ws.getRow(r);
+            for (let c = 1; c <= 16; c++) {
+              const t = up(row.getCell(c).value);
+              if (t.includes('ENTERTAINMENT')) return 'ent';
+              if (t.includes('REIMBURSEMENT OF EXPENSES')) return 'daily';
+            }
+          }
+          return null;
+        }
+
+        function analyze(ws) {
+          let headerRow = null, totalRow = null;
+          const cols = {};
+          ws.eachRow({ includeEmpty: false }, (row, r) => {
+            row.eachCell({ includeEmpty: false }, (cell, c) => {
+              const t = up(cell.value);
+              if (!headerRow && t.startsWith('AMOUNT')) headerRow = r;
+              if (headerRow && !totalRow && r > headerRow && c === 1 && t === 'TOTAL') totalRow = r;
+            });
+          });
+          if (!headerRow || !totalRow) throw new Error('Struktur form tidak dikenali (header AMOUNT / baris Total tidak ditemukan).');
+          ws.getRow(headerRow).eachCell({ includeEmpty: false }, (cell, c) => {
+            const t = up(cell.value);
+            const set = (k) => { if (!cols[k]) cols[k] = c; };
+            if (t === 'DATE') set('date');
+            else if (t.startsWith('PARTICULAR')) set('particulars');
+            else if (t === 'PLACE') set('place');
+            else if (t.startsWith('ADRESS') || t.startsWith('ADDRESS')) set('address');
+            else if (t.startsWith('AMOUNT')) set('amount');
+            else if (t.includes('LOCATION') && t.includes('FROM')) set('locFrom');
+            else if (t.includes('LOCATION') && t.includes('TO')) set('locTo');
+            else if (t.startsWith('NATURE')) set('nature');
+            else if (t.startsWith('PERSON')) set('person');
+            else if (t.startsWith('IN DETAIL')) set('details');
+            else if (t.startsWith('AGENDA')) set('agenda');
+            else if (t === 'NAME') set('guestName');
+            else if (t.startsWith('POSI')) set('guestPosition');
+            else if (t.startsWith('CUSTOMER')) set('customer');
+            else if (t.startsWith('TYPE OF BUSINESS')) set('business');
+          });
+          const itemRows = [];
+          for (let r = headerRow + 1; r < totalRow; r++) {
+            const v = ws.getRow(r).getCell(1).value;
+            if (typeof v === 'number') itemRows.push(r);
+          }
+          if (itemRows.length === 0) throw new Error('Baris item pada form tidak ditemukan.');
+          // Label profil (kolom A) di atas header: Department / Name / Position / No
+          const labels = {};
+          for (let r = 1; r < headerRow; r++) {
+            const t = up(ws.getRow(r).getCell(1).value).replace(/[:\s]+$/, '');
+            if (t === 'DEPARTMENT') labels.department = r;
+            else if (t === 'NAME') labels.name = r;
+            else if (t === 'POSITION') labels.position = r;
+            else if (t === 'NO') labels.no = r;
+          }
+          return { headerRow, totalRow, cols, itemRows, labels };
+        }
+
+        function insertItemRows(ws, info, extra) {
+          if (extra <= 0) return;
+          const last = info.itemRows[info.itemRows.length - 1];
+          // ExcelJS tidak menggeser merge saat menyisipkan baris: catat, lepas, sisipkan, pasang ulang
+          const merges = (ws.model.merges || []).slice();
+          merges.forEach(m => ws.unMergeCells(m));
+          ws.duplicateRow(last, extra, true);
+          const shift = (range) => range.replace(/([A-Z]+)(\d+)/g, (_, col, row) => {
+            const n = parseInt(row, 10);
+            return col + (n > last ? n + extra : n);
+          });
+          const newMerges = merges.map(shift);
+          // Merge B:C (atau pola sama) pada baris item baru, mengikuti merge baris terakhir
+          merges.filter(m => {
+            const mm = m.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
+            return mm && +mm[2] === last && +mm[4] === last;
+          }).forEach(m => {
+            for (let i = 1; i <= extra; i++) newMerges.push(m.replace(/\d+/g, String(last + i)));
+          });
+          newMerges.forEach(m => { try { ws.mergeCells(m); } catch (e) { /* abaikan merge ganda */ } });
+          for (let i = 1; i <= extra; i++) {
+            ws.getRow(last + i).height = ws.getRow(last).height;
+            info.itemRows.push(last + i);
+          }
+          info.totalRow += extra;
+          if (ws.pageSetup && ws.pageSetup.printArea) {
+            ws.pageSetup.printArea = ws.pageSetup.printArea.replace(/(\$?[A-Z]+\$?)(\d+)$/, (_, c, r) => c + (parseInt(r, 10) + extra));
+          }
+          // Rumus di bawah area item yang merujuk ke baris yang ikut bergeser
+          ws.eachRow({ includeEmpty: false }, (row, r) => {
+            if (r <= last + extra) return;
+            row.eachCell({ includeEmpty: false }, (cell) => {
+              if (cell.value && cell.value.formula) {
+                cell.value = { formula: cell.value.formula.replace(/(\$?[A-Z]+\$?)(\d+)/g, (_, c, rr) => {
+                  const n = parseInt(rr, 10);
+                  return c + (n > last ? n + extra : n);
+                }) };
+              }
+            });
+          });
+        }
+
+        function toExcelDate(s) {
+          if (!s) return null;
+          const [y, m, d] = s.split('-').map(Number);
+          return new Date(Date.UTC(y, m - 1, d));
+        }
+
+        // items: [{date, amount, merchant, category, notes, form:{...}}]
+        // profile: {employeeName, department, position, claimNo}
+        async function fill(buffer, kind, profile, items, claimDate) {
+          const wb = new ExcelJS.Workbook();
+          await wb.xlsx.load(buffer);
+          const ws = wb.worksheets[0];
+          const info = analyze(ws);
+          insertItemRows(ws, info, items.length - info.itemRows.length);
+          const C = info.cols;
+
+          // Profil
+          const setLabel = (key, value) => {
+            const r = info.labels[key];
+            if (r && value != null && value !== '') ws.getRow(r).getCell(3).value = value;
+          };
+          setLabel('department', profile.department);
+          setLabel('name', profile.employeeName);
+          setLabel('position', profile.position);
+          setLabel('no', profile.claimNo);
+          if (info.labels.department) ws.getRow(info.labels.department).getCell(5).value = toExcelDate(claimDate);
+
+          // Item
+          info.itemRows.forEach((r, idx) => {
+            const row = ws.getRow(r);
+            row.getCell(1).value = idx + 1;
+            const it = items[idx];
+            if (!it) return;
+            const f = it.form || {};
+            const put = (key, value) => {
+              if (!C[key] || value == null || value === '') return;
+              const cell = row.getCell(C[key]);
+              cell.value = value;
+              if (typeof value === 'string') cell.alignment = { ...(cell.alignment || {}), wrapText: true, vertical: 'top' };
+            };
+            put('date', toExcelDate(it.date));
+            put('amount', Number(it.amount) || 0);
+            put('particulars', it.merchant);
+            put('place', it.merchant);
+            put('address', f.address);
+            put('nature', it.category);
+            put('locFrom', f.locFrom);
+            put('locTo', f.locTo);
+            put('person', f.personInvolved);
+            put('agenda', f.agenda);
+            put('details', it.notes);
+            put('guestName', f.guestName);
+            put('guestPosition', f.guestPosition);
+            put('customer', f.customerName);
+            put('business', f.businessType);
+          });
+
+          // Total: jumlahkan SEMUA baris item (template asli melewatkan baris pertama)
+          const colL = ws.getColumn(C.amount).letter;
+          const first = info.itemRows[0];
+          const lastRow = info.totalRow - 1;
+          const total = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+          ws.getRow(info.totalRow).getCell(C.amount).value = { formula: `SUM(${colL}${first}:${colL}${lastRow})`, result: total };
+
+          // Nama di blok "Claimed by"
+          for (let r = info.totalRow + 1; r <= info.totalRow + 15; r++) {
+            const t = up(ws.getRow(r).getCell(1).value).replace(/[:\s]+$/, '');
+            if (t === 'NAME') { ws.getRow(r).getCell(3).value = profile.employeeName || null; break; }
+          }
+          if (kind === 'ent') {
+            // Form entertainment: nama di atas garis tanda tangan kolom A (sel gabungan A:C)
+            const sig = (ws.model.merges || []).map(m => m.match(/^A(\d+):C(\d+)$/)).find(m => m && +m[1] > info.totalRow);
+            if (sig) ws.getCell('A' + sig[1]).value = profile.employeeName || null;
+          }
+
+          // Tinggi baris item mengikuti teks terpanjang agar tidak terpotong saat dicetak
+          const colWidth = (c) => (ws.getColumn(c).width || 9);
+          const mergedWidth = {};
+          (ws.model.merges || []).forEach((m) => {
+            const mm = m.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
+            if (!mm || mm[2] !== mm[4]) return;
+            const c1 = ws.getColumn(mm[1]).number, c2 = ws.getColumn(mm[3]).number;
+            let w = 0; for (let c = c1; c <= c2; c++) w += colWidth(c);
+            mergedWidth[mm[2] + ':' + c1] = w;
+          });
+          info.itemRows.forEach((r) => {
+            const row = ws.getRow(r);
+            let lines = 1;
+            row.eachCell({ includeEmpty: false }, (cell, c) => {
+              if (typeof cell.value !== 'string') return;
+              const w = mergedWidth[r + ':' + c] || colWidth(c);
+              const perLine = Math.max(4, Math.floor(w * 0.85));
+              const n = cell.value.split('\n').reduce((a, part) => a + Math.max(1, Math.ceil(part.length / perLine)), 0);
+              lines = Math.max(lines, n);
+            });
+            const need = Math.min(120, 15 * lines + 3);
+            if (!row.height || row.height < need) row.height = need;
+          });
+
+          // Form tanpa pengaturan cetak: landscape, muat 1 halaman lebar
+          if (!ws.pageSetup.printArea && !ws.pageSetup.orientation) {
+            ws.pageSetup.orientation = 'landscape';
+            ws.pageSetup.paperSize = 9; // A4
+            ws.pageSetup.fitToPage = true;
+            ws.pageSetup.fitToWidth = 1;
+            ws.pageSetup.fitToHeight = 0;
+          }
+
+          wb.calcProperties ={ ...(wb.calcProperties || {}), fullCalcOnLoad: true };
+          return wb.xlsx.writeBuffer();
+        }
+
+        return { detectKind, analyze, fill };
+      }
+
+      function loadExcelJs() {
+        if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
+        if (excelJsLoading) return excelJsLoading;
+        excelJsLoading = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = EXCELJS_SRC;
+          s.onload = () => resolve(window.ExcelJS);
+          s.onerror = () => { excelJsLoading = null; reject(new Error('Gagal memuat pustaka Excel (cek internet).')); };
+          document.head.appendChild(s);
+        });
+        return excelJsLoading;
+      }
+
+      function isEntertainmentCategory(cat) {
+        return /jamuan|entertain|jamu klien|traktir/i.test(cat || '');
+      }
+
+      function resolveFormKind(item) {
+        const k = item.form && item.form.kind;
+        if (k === 'daily' || k === 'ent') return k;
+        return isEntertainmentCategory(item.category) ? 'ent' : 'daily';
+      }
+
+      const OFFICE_FIELD_IDS = {
+        locFrom: 'input-loc-from', locTo: 'input-loc-to', personInvolved: 'input-person-involved', agenda: 'input-agenda',
+        address: 'input-ent-address', guestName: 'input-ent-guest', guestPosition: 'input-ent-guest-pos',
+        customerName: 'input-ent-customer', businessType: 'input-ent-business'
+      };
+
+      function setOfficeFormFields(form) {
+        document.getElementById('input-form-kind').value = form.kind || 'auto';
+        Object.entries(OFFICE_FIELD_IDS).forEach(([k, id]) => { document.getElementById(id).value = form[k] || ''; });
+      }
+
+      function getOfficeFormFields() {
+        const out = { kind: document.getElementById('input-form-kind').value };
+        Object.entries(OFFICE_FIELD_IDS).forEach(([k, id]) => {
+          const v = document.getElementById(id).value.trim();
+          if (v) out[k] = v;
+        });
+        return out;
+      }
+
+      function updateOfficeFormKindUi() {
+        const kind = resolveFormKind({
+          category: document.getElementById('input-category').value,
+          form: { kind: document.getElementById('input-form-kind').value }
+        });
+        document.getElementById('office-ent-fields').classList.toggle('hidden', kind !== 'ent');
+        document.getElementById('office-daily-fields').classList.toggle('hidden', kind === 'ent');
+        const auto = document.getElementById('input-form-kind').value === 'auto';
+        document.getElementById('form-kind-hint').textContent = auto
+          ? `Akan masuk ke ${TPL_LABEL[kind]}${kind === 'ent' ? ' (kategori jamuan)' : ''}.`
+          : '';
+      }
+
+      async function getTemplate(kind) {
+        if (templateCache[kind] !== undefined) return templateCache[kind];
+        let tpl = null;
+        try { tpl = await idbGet(TPL_KEYS[kind]); } catch (e) { tpl = null; }
+        templateCache[kind] = tpl || null;
+        return templateCache[kind];
+      }
+
+      async function renderTemplateStatus() {
+        const el = document.getElementById('tpl-status');
+        if (!el) return;
+        const [d, e] = await Promise.all([getTemplate('daily'), getTemplate('ent')]);
+        const part = (t, label) => t
+          ? `<span class="text-emerald-700 font-semibold">&#10003; ${label}</span>`
+          : `<span class="text-amber-700 font-semibold">&#9888; ${label} belum ada</span>`;
+        el.innerHTML = `${part(d, 'Expense Daily')} &nbsp;·&nbsp; ${part(e, 'Entertainment')}<br><span class="text-[11px] text-slate-500">Item jamuan klien masuk form Entertainment, sisanya ke Expense Daily. Template disimpan di perangkat ini saja.</span>`;
+      }
+
+      async function handleTemplateUpload(files) {
+        if (!files || files.length === 0) return;
+        let ExcelJS;
+        try { ExcelJS = await loadExcelJs(); } catch (err) { showToast(err.message, 'error'); return; }
+        const filler = claimFormFiller(ExcelJS);
+        const saved = [];
+        for (const file of files) {
+          try {
+            const buffer = await file.arrayBuffer();
+            const wb = new ExcelJS.Workbook();
+            await wb.xlsx.load(buffer);
+            const ws = wb.worksheets[0];
+            const kind = filler.detectKind(ws);
+            if (!kind) { showToast(`"${file.name}" bukan form klaim yang dikenali.`, 'error'); continue; }
+            filler.analyze(ws); // pastikan strukturnya bisa diisi
+            const tpl = { name: file.name, buffer, uploadedAt: new Date().toISOString() };
+            await idbSet(TPL_KEYS[kind], tpl);
+            templateCache[kind] = tpl;
+            saved.push(TPL_LABEL[kind]);
+          } catch (err) {
+            showToast(`Gagal membaca "${file.name}": ${err.message}`, 'error');
+          }
+        }
+        if (saved.length) showToast(`Template tersimpan: ${saved.join(' & ')}.`);
+        renderTemplateStatus();
+      }
+
+      async function exportOfficeForms() {
+        const items = getReportItems().slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        if (items.length === 0) { showToast('Tidak ada item klaim untuk dibuat form.', 'error'); return; }
+        const groups = { daily: items.filter(i => resolveFormKind(i) === 'daily'), ent: items.filter(i => resolveFormKind(i) === 'ent') };
+        await Promise.all(['daily', 'ent'].map(getTemplate));
+        const stillMissing = Object.keys(groups).filter(k => groups[k].length > 0 && !templateCache[k]);
+        if (stillMissing.length) {
+          showToast(`Unggah dulu template ${stillMissing.map(k => TPL_LABEL[k]).join(' & ')} (tombol "Unggah Template").`, 'error');
+          return;
+        }
+        if (!state.claimProfile.employeeName) {
+          showToast('Isi dulu Nama Pengaju agar tercantum di form.', 'error');
+          document.getElementById('claim-employee-name').focus();
+          return;
+        }
+        const btn = document.getElementById('btn-export-office-form');
+        btn.disabled = true;
+        try {
+          const ExcelJS = await loadExcelJs();
+          const filler = claimFormFiller(ExcelJS);
+          const today = toLocalDateStr(new Date());
+          const safeName = (state.claimProfile.employeeName || 'Klaim').replace(/[\\/:*?"<>|]+/g, '').trim();
+          let count = 0;
+          for (const kind of ['daily', 'ent']) {
+            if (groups[kind].length === 0) continue;
+            const out = await filler.fill(templateCache[kind].buffer.slice(0), kind, state.claimProfile, groups[kind], today);
+            const label = kind === 'ent' ? 'Form Ent Claim' : 'Form Claim Expense daily';
+            downloadBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${label} - ${safeName} - ${today}.xlsx`);
+            count++;
+            await new Promise(r => setTimeout(r, 400)); // beri jeda agar browser mengizinkan unduhan kedua
+          }
+          const sum = (arr) => arr.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+          showToast(`${count} form diunduh: ${[groups.daily.length ? `Daily ${groups.daily.length} item (${formatRp(sum(groups.daily))})` : '', groups.ent.length ? `Entertainment ${groups.ent.length} item (${formatRp(sum(groups.ent))})` : ''].filter(Boolean).join(', ')}.`);
+        } catch (err) {
+          showToast('Gagal membuat form: ' + err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      function bindOfficeFormEvents() {
+        document.getElementById('input-form-kind').addEventListener('change', updateOfficeFormKindUi);
+        document.getElementById('input-category').addEventListener('change', updateOfficeFormKindUi);
+        document.getElementById('type-btn-kantor').addEventListener('click', updateOfficeFormKindUi);
+        document.getElementById('btn-upload-templates').addEventListener('click', () => document.getElementById('input-template-files').click());
+        document.getElementById('input-template-files').addEventListener('change', (e) => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = '';
+          handleTemplateUpload(files);
+        });
+        document.getElementById('btn-export-office-form').addEventListener('click', exportOfficeForms);
+      }
+
       async function init() {
         bindEvents();
+        bindOfficeFormEvents();
         await loadState();
         // Minta browser agar data tidak dihapus otomatis saat penyimpanan menipis
         if (navigator.storage && navigator.storage.persist) {

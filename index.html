@@ -22,6 +22,7 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ocr-filled { box-shadow: 0 0 0 2px #fbbf24 !important; background-color: #fffbeb !important; }
     .print-only, .print-tfoot { display: none; }
     @media print {
       .print-tfoot { display: table-footer-group !important; }
@@ -453,9 +454,27 @@
                 <span>Kamera Live</span>
               </button>
             </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-500">
-              <span>Foto otomatis dikompres agar ringan disimpan.</span>
-              <button id="btn-use-sample-receipt" type="button" class="text-indigo-600 hover:underline font-medium">Pakai Struk Contoh</button>
+            <!-- Status pembacaan struk (OCR) -->
+            <div id="ocr-status" class="hidden rounded-xl bg-white border border-slate-200 p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span id="ocr-status-text" class="font-semibold text-slate-700">Membaca struk...</span>
+                <span id="ocr-status-pct" class="text-slate-500"></span>
+              </div>
+              <div id="ocr-progress-wrap" class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="ocr-progress-bar" class="h-full bg-indigo-500 rounded-full transition-all" style="width:0%"></div>
+              </div>
+              <details id="ocr-raw-wrap" class="hidden text-[11px] text-slate-500">
+                <summary class="cursor-pointer select-none">Lihat teks yang terbaca</summary>
+                <pre id="ocr-raw-text" class="mt-1 max-h-32 overflow-auto whitespace-pre-wrap bg-slate-50 rounded-lg p-2 font-mono"></pre>
+              </details>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>Foto struk dibaca otomatis: nominal, tanggal &amp; toko.</span>
+              <span class="flex items-center gap-3 shrink-0">
+                <button id="btn-rescan-receipt" type="button" class="hidden text-indigo-600 hover:underline font-medium">Baca Ulang</button>
+                <button id="btn-use-sample-receipt" type="button" class="text-indigo-600 hover:underline font-medium">Pakai Struk Contoh</button>
+              </span>
             </div>
           </div>
         </div>
@@ -1439,12 +1458,318 @@
           img.src = '';
           box.classList.add('hidden');
         }
+        document.getElementById('btn-rescan-receipt').classList.toggle('hidden', !dataUrl);
+      }
+
+      // =====================================================================
+      //  BACA STRUK OTOMATIS (OCR) — Tesseract.js, berjalan di perangkat
+      // =====================================================================
+      const TESSERACT_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      const OCR_FIELDS = ['input-amount', 'input-date', 'input-merchant', 'input-category'];
+      let tesseractLoading = null;
+      let ocrWorkerPromise = null;
+      let ocrRunToken = 0;
+      let ocrProgressHandler = null;
+      const touchedFields = new Set();
+
+      function loadTesseract() {
+        if (window.Tesseract) return Promise.resolve();
+        if (tesseractLoading) return tesseractLoading;
+        tesseractLoading = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = TESSERACT_SRC;
+          s.onload = () => resolve();
+          s.onerror = () => { tesseractLoading = null; reject(new Error('Gagal memuat mesin OCR')); };
+          document.head.appendChild(s);
+        });
+        return tesseractLoading;
+      }
+
+      function getOcrWorker() {
+        if (ocrWorkerPromise) return ocrWorkerPromise;
+        ocrWorkerPromise = loadTesseract().then(() => window.Tesseract.createWorker(['ind', 'eng'], 1, {
+          logger: (m) => { if (ocrProgressHandler) ocrProgressHandler(m); }
+        })).catch((err) => { ocrWorkerPromise = null; throw err; });
+        return ocrWorkerPromise;
+      }
+
+      function loadImageFromSource(source) {
+        return new Promise((resolve, reject) => {
+          if (source instanceof HTMLCanvasElement) return resolve(source);
+          const img = new Image();
+          let objectUrl = null;
+          img.onload = () => { if (objectUrl) URL.revokeObjectURL(objectUrl); resolve(img); };
+          img.onerror = () => { if (objectUrl) URL.revokeObjectURL(objectUrl); reject(new Error('Gambar tidak bisa dibaca')); };
+          if (typeof source === 'string') {
+            img.src = source;
+          } else {
+            objectUrl = URL.createObjectURL(source);
+            img.src = objectUrl;
+          }
+        });
+      }
+
+      // Perbesar/perkecil ke ukuran ideal, ubah ke abu-abu & naikkan kontras agar teks lebih terbaca
+      async function prepareOcrCanvas(source) {
+        const img = await loadImageFromSource(source);
+        const srcW = img.naturalWidth || img.width;
+        const srcH = img.naturalHeight || img.height;
+        let scale = 1;
+        if (srcW > 1800) scale = 1800 / srcW;
+        if (srcW < 1000) scale = 1000 / srcW;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(srcW * scale);
+        canvas.height = Math.round(srcH * scale);
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const px = data.data;
+        for (let i = 0; i < px.length; i += 4) {
+          const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+          const v = Math.max(0, Math.min(255, (lum - 128) * 1.5 + 128));
+          px[i] = px[i + 1] = px[i + 2] = v;
+        }
+        ctx.putImageData(data, 0, 0);
+        return canvas;
+      }
+
+      // ---- Parser teks struk ----
+      const MONTHS_ID = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MEI: 5, MAY: 5, JUN: 6, JUL: 7, AGU: 8, AGS: 8, AUG: 8, SEP: 9, OKT: 10, OCT: 10, NOV: 11, DES: 12, DEC: 12 };
+      const DATE_RE_DMY = /\b(\d{1,2})\s?[\/\-.]\s?(\d{1,2})\s?[\/\-.]\s?(\d{4}|\d{2})\b/;
+      const DATE_RE_YMD = /\b(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})\b/;
+      const DATE_RE_TEXT = /\b(\d{1,2})[\s\-.]*(JAN|FEB|MAR|APR|MEI|MAY|JUN|JUL|AGU|AGS|AUG|SEP|OKT|OCT|NOV|DES|DEC)[A-Z]*[\s\-.,]*(\d{4}|\d{2})\b/i;
+
+      function validDate(y, m, d) {
+        if (y < 100) y += 2000;
+        if (m < 1 || m > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) return null;
+        const dt = new Date(y, m - 1, d);
+        if (dt.getMonth() !== m - 1) return null;
+        const today = new Date(TODAY_STR + 'T00:00:00');
+        const diffDays = (today - dt) / 86400000;
+        if (diffDays < -1 || diffDays > 730) return null; // maks. 2 tahun ke belakang
+        return toLocalDateStr(dt);
+      }
+
+      function extractDate(text) {
+        for (const line of text.split('\n')) {
+          let m = line.match(DATE_RE_YMD);
+          if (m) { const r = validDate(+m[1], +m[2], +m[3]); if (r) return r; }
+          m = line.match(DATE_RE_DMY);
+          if (m) { const r = validDate(+m[3], +m[2], +m[1]); if (r) return r; }
+          m = line.match(DATE_RE_TEXT);
+          if (m) { const r = validDate(+m[3], MONTHS_ID[m[2].slice(0, 3).toUpperCase()], +m[1]); if (r) return r; }
+        }
+        return null;
+      }
+
+      function parseAmountToken(raw) {
+        let tok = raw.replace(/\s/g, '');
+        const dec = tok.match(/^(.*\d)[.,](\d{1,2})$/);
+        if (dec) {
+          // "185.000,00" / "185,000.00" / "18500,00" -> buang desimal; "45,5" -> bukan nominal rupiah
+          if (/[.,]/.test(dec[1]) || dec[1].replace(/\D/g, '').length >= 3) tok = dec[1];
+          else return null;
+        }
+        if (/[.,]/.test(tok) && !/^\d{1,3}([.,]\d{3})+$/.test(tok)) return null;
+        const digits = tok.replace(/[.,]/g, '');
+        if (!/[.,]/.test(tok) && digits.length > 7) return null; // no. telp / no. referensi
+        const val = parseInt(digits, 10);
+        if (!val || val < 100 || val > 500000000) return null;
+        return val;
+      }
+
+      function extractAmounts(line) {
+        const cleaned = line
+          .replace(DATE_RE_YMD, ' ').replace(DATE_RE_DMY, ' ').replace(DATE_RE_TEXT, ' ')
+          .replace(/\b\d{1,2}[:.]\d{2}([:.]\d{2})?\b(?=\s*(WIB|WITA|WIT|AM|PM)?\s*$)/i, ' ');
+        const out = [];
+        const re = /\d{1,3}(?:[.,]\s?\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g;
+        let m;
+        while ((m = re.exec(cleaned)) !== null) {
+          const v = parseAmountToken(m[0]);
+          if (v) out.push(v);
+        }
+        return out;
+      }
+
+      const EXCLUDE_LINE = /KEMBAL|CHANGE|TUNAI|CASH|DEBIT|KREDIT|CREDIT|EDC|DISKON|DISC|HEMAT|POTONGAN|PPN|PAJAK|TAX|SERVICE|TELP|TLP|PHONE|NPWP|NO\.?\s*(REF|TRX|STRUK|NOTA|KARTU)|KARTU|CARD|POIN|POINT|SALDO|BALANCE|QTY|ITEM/;
+
+      function totalScore(upper) {
+        const u = upper.replace(/0/g, 'O').replace(/\s+/g, ' ');
+        if (/SUB\s?TOTAL/.test(u)) return 20;
+        if (/TOTAL\s?(ITEM|QTY|DISK|HEMAT|POTONGAN)/.test(u)) return 0;
+        if (/GRAND\s?TOTAL|TOTAL\s?(BAYAR|BELANJA|TAGIHAN|HARGA|PEMBAYARAN|AKHIR)|JUMLAH\s?(BAYAR|TAGIHAN)|AMOUNT\s?DUE/.test(u)) return 100;
+        if (/T[O0]TAL/.test(u)) return 80;
+        if (/JUMLAH|NETT?O|TAGIHAN|HARUS DIBAYAR|DIBAYAR/.test(u)) return 60;
+        return 0;
+      }
+
+      function extractTotal(text) {
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        let best = null;
+        lines.forEach((line, i) => {
+          const upper = line.toUpperCase();
+          const score = totalScore(upper);
+          if (!score) return;
+          if (score < 100 && EXCLUDE_LINE.test(upper)) return; // mis. "TOTAL TUNAI", "JUMLAH KEMBALI"
+          let amts = extractAmounts(line);
+          if (amts.length === 0 && lines[i + 1]) amts = extractAmounts(lines[i + 1]); // nilai di baris berikutnya
+          if (amts.length === 0) return;
+          const value = amts[amts.length - 1];
+          if (!best || score > best.score || (score === best.score && value > best.value)) best = { score, value };
+        });
+        if (best) return { value: best.value, sure: best.score >= 60 };
+        // Cadangan: nominal terbesar yang wajar (bukan uang tunai/kembalian)
+        let max = 0;
+        lines.forEach((line) => {
+          if (EXCLUDE_LINE.test(line.toUpperCase())) return;
+          extractAmounts(line).forEach((v) => { if (v > max) max = v; });
+        });
+        return max ? { value: max, sure: false } : null;
+      }
+
+      const MERCHANT_SKIP = /\bJL\b|JL\.|JALAN|TELP|TLP|PHONE|HP\b|NPWP|WWW|HTTP|\.COM|KASIR|CASHIER|STRUK|NOTA\b|RECEIPT|INVOICE|FAKTUR|TANGGAL|DATE|\bJAM\b|WAKTU|KEC\.|KAB\.|KOTA\b|RT\b|RW\b|NO\.\s?\d|SELAMAT|TERIMA KASIH|WELCOME|PEMBAYARAN|BUKTI/;
+
+      function extractMerchant(text) {
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 6);
+        for (const line of lines) {
+          const upper = line.toUpperCase();
+          if (MERCHANT_SKIP.test(upper)) continue;
+          if (DATE_RE_DMY.test(line) || DATE_RE_YMD.test(line)) continue;
+          const letters = (line.match(/[A-Za-z]/g) || []).length;
+          if (letters < 3 || letters / line.replace(/\s/g, '').length < 0.6) continue;
+          let name = line.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9).]+$/g, '').replace(/\s{2,}/g, ' ');
+          if (name.length < 3) continue;
+          if (name === name.toUpperCase()) {
+            name = name.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase())
+              .replace(/\b(Pt|Cv|Tbk|Spbu|Rm|Atk)\b/g, w => w.toUpperCase());
+          }
+          return name.slice(0, 60);
+        }
+        return null;
+      }
+
+      const CATEGORY_HINTS = [
+        { re: /\bTOL\b|TOLL|E-?TOLL|JASA MARGA|JASAMARGA|ASTRA INFRA|CITRA MARGA|PARKIR|PARKING|SECURE PARKING|GRAB|GOJEK|GO-?JEK|GOCAR|MAXIM|BLUEBIRD|BLUE BIRD|TAKSI|TAXI|KRL|COMMUTER|MRT|TRANSJAKARTA|PERTAMINA|SPBU|SHELL|BP AKR|VIVO|BENSIN|PERTALITE|PERTAMAX|SOLAR|TIKET|KAI\b|GARUDA|LION|CITILINK|AIRASIA|TRAVELOKA|TIKET\.COM/, kantor: 'Transportasi & Tol', personal: 'Transportasi Pribadi' },
+        { re: /HOTEL|\bINN\b|RESORT|GUEST\s?HOUSE|PENGINAPAN|OYO|REDDOORZ|AIRY|VILLA/, kantor: 'Akomodasi & Hotel', personal: null },
+        { re: /GRAMEDIA|\bATK\b|ALAT TULIS|KERTAS|TONER|TINTA|FOTOCOPY|FOTO ?KOPI|PRINT|MAP\b|ODNER|STATIONERY|KANTOR/, kantor: 'Perlengkapan Kantor', personal: null },
+        { re: /PULSA|PAKET DATA|TELKOMSEL|INDOSAT|\bXL\b|AXIS|SMARTFREN|\bTRI\b|INDIHOME|BIZNET|FIRST ?MEDIA|MYREPUBLIC|INTERNET|WIFI/, kantor: 'Komunikasi & Internet', personal: 'Tagihan & Utilitas' },
+        { re: /\bPLN\b|LISTRIK|TOKEN|PDAM|AIR MINUM|BPJS|ASURANSI|IURAN|CICILAN/, kantor: null, personal: 'Tagihan & Utilitas' },
+        { re: /APOTEK|APOTIK|KIMIA FARMA|K-24|GUARDIAN|CENTURY|WATSONS|KLINIK|RUMAH SAKIT|\bRS\b|DOKTER|LAB\b|PRODIA|OBAT/, kantor: null, personal: 'Kesehatan' },
+        { re: /BIOSKOP|CINEMA|XXI|CGV|CINEPOLIS|NETFLIX|SPOTIFY|GAME|KARAOKE|TIMEZONE/, kantor: null, personal: 'Hiburan & Hobi' },
+        { re: /INDOMARET|ALFAMART|ALFAMIDI|SUPERINDO|HYPERMART|TRANSMART|CARREFOUR|GIANT|HERO|LOTTE|RANCH|FOOD ?HALL|PASAR|MINIMARKET|SWALAYAN/, kantor: null, personal: 'Belanja Harian' },
+        { re: /RESTO|RESTORAN|RUMAH MAKAN|\bRM\b|WARUNG|WARTEG|CAFE|CAFFE|KAFE|KOPI|COFFEE|STARBUCKS|J\.?CO|BAKERY|ROTI|BAKSO|SATE|SOTO|MIE|NASI|AYAM|PIZZA|KFC|MCD|MCDONALD|BURGER|HOKBEN|SOLARIA|SUSHI|STEAK|SEAFOOD|DIMSUM|MAKAN|FOOD|DINING|KITCHEN|EATERY|BISTRO|GRABFOOD|GOFOOD|SHOPEEFOOD/, kantor: 'Makan & Jamuan Klien', personal: 'Makan & Minum' }
+      ];
+
+      function guessCategory(text, type) {
+        const upper = text.toUpperCase();
+        const list = state.categories[type] || [];
+        for (const hint of CATEGORY_HINTS) {
+          const cat = hint[type];
+          if (cat && list.includes(cat) && hint.re.test(upper)) return cat;
+        }
+        return null;
+      }
+
+      function parseReceiptText(text, type) {
+        const total = extractTotal(text);
+        return {
+          amount: total ? total.value : null,
+          amountSure: total ? total.sure : false,
+          date: extractDate(text),
+          merchant: extractMerchant(text),
+          category: guessCategory(text, type)
+        };
+      }
+
+      // ---- UI status OCR ----
+      function setOcrStatus({ visible = true, text = '', pct = null, raw = null, tone = 'normal' } = {}) {
+        const box = document.getElementById('ocr-status');
+        box.classList.toggle('hidden', !visible);
+        if (!visible) return;
+        const t = document.getElementById('ocr-status-text');
+        t.textContent = text;
+        t.className = 'font-semibold ' + (tone === 'ok' ? 'text-emerald-700' : tone === 'warn' ? 'text-amber-700' : tone === 'error' ? 'text-rose-700' : 'text-slate-700');
+        document.getElementById('ocr-status-pct').textContent = pct == null ? '' : `${pct}%`;
+        document.getElementById('ocr-progress-wrap').classList.toggle('hidden', pct == null);
+        document.getElementById('ocr-progress-bar').style.width = `${pct || 0}%`;
+        const rawWrap = document.getElementById('ocr-raw-wrap');
+        rawWrap.classList.toggle('hidden', raw == null);
+        if (raw != null) document.getElementById('ocr-raw-text').textContent = raw || '(tidak ada teks terbaca)';
+      }
+
+      function clearOcrHighlights() {
+        OCR_FIELDS.forEach(id => document.getElementById(id).classList.remove('ocr-filled'));
+      }
+
+      function resetOcrUi() {
+        ocrRunToken++;
+        touchedFields.clear();
+        clearOcrHighlights();
+        setOcrStatus({ visible: false });
+      }
+
+      async function runReceiptOcr(source) {
+        if (!source) return;
+        const token = ++ocrRunToken;
+        clearOcrHighlights();
+        setOcrStatus({ text: 'Menyiapkan pembaca struk...', pct: 0 });
+        ocrProgressHandler = (m) => {
+          if (token !== ocrRunToken) return;
+          if (m.status === 'recognizing text') {
+            setOcrStatus({ text: 'Membaca teks struk...', pct: Math.round((m.progress || 0) * 100) });
+          } else if (/load|initializ/i.test(m.status || '')) {
+            setOcrStatus({ text: 'Mengunduh mesin pembaca (sekali saja)...', pct: Math.round((m.progress || 0) * 100) });
+          }
+        };
+        try {
+          const [worker, canvas] = await Promise.all([getOcrWorker(), prepareOcrCanvas(source)]);
+          if (token !== ocrRunToken) return;
+          const { data } = await worker.recognize(canvas);
+          if (token !== ocrRunToken) return;
+          applyOcrResult(data.text || '');
+        } catch (err) {
+          if (token !== ocrRunToken) return;
+          setOcrStatus({ text: 'Struk gagal dibaca otomatis (cek koneksi internet). Silakan isi manual.', tone: 'error' });
+        }
+      }
+
+      function applyOcrResult(text) {
+        const type = document.getElementById('input-type').value;
+        const r = parseReceiptText(text, type);
+        const filled = [];
+        const fill = (id, value, label) => {
+          if (value == null || value === '' || touchedFields.has(id)) return;
+          const el = document.getElementById(id);
+          el.value = value;
+          if (el.value !== String(value)) return; // mis. kategori tidak tersedia
+          el.classList.add('ocr-filled');
+          filled.push(label);
+        };
+        fill('input-amount', r.amount, 'nominal');
+        fill('input-date', r.date, 'tanggal');
+        fill('input-merchant', r.merchant, 'toko');
+        fill('input-category', r.category, 'kategori');
+
+        if (filled.length === 0) {
+          setOcrStatus({ text: 'Teks struk kurang jelas. Silakan isi manual atau foto ulang lebih dekat & terang.', tone: 'warn', raw: text.trim() });
+        } else {
+          const warnAmount = r.amount && !r.amountSure && filled.includes('nominal');
+          setOcrStatus({
+            text: `Terisi otomatis: ${filled.join(', ')}. ${warnAmount ? 'Nominal hanya perkiraan — ' : ''}Mohon dicek sebelum simpan.`,
+            tone: warnAmount ? 'warn' : 'ok',
+            raw: text.trim()
+          });
+        }
       }
 
       function openExpenseModal(options = {}) {
         const modal = document.getElementById('modal-expense');
         const form = document.getElementById('form-expense');
         form.reset();
+        resetOcrUi();
 
         if (options.editItem) {
           const item = options.editItem;
@@ -1659,15 +1984,31 @@
         document.getElementById('btn-trigger-gallery').addEventListener('click', () => {
           document.getElementById('input-gallery-upload').click();
         });
-        document.getElementById('input-camera-capture').addEventListener('change', (e) => {
-          compressImageFile(e.target.files[0], (url) => setReceiptPreview(url));
+        const onReceiptFile = (e) => {
+          const file = e.target.files[0];
           e.target.value = '';
+          if (!file) return;
+          compressImageFile(file, (url) => setReceiptPreview(url));
+          runReceiptOcr(file); // baca dari foto resolusi asli agar lebih akurat
+        };
+        document.getElementById('input-camera-capture').addEventListener('change', onReceiptFile);
+        document.getElementById('input-gallery-upload').addEventListener('change', onReceiptFile);
+        document.getElementById('btn-remove-receipt').addEventListener('click', () => {
+          setReceiptPreview(null);
+          ocrRunToken++;
+          setOcrStatus({ visible: false });
         });
-        document.getElementById('input-gallery-upload').addEventListener('change', (e) => {
-          compressImageFile(e.target.files[0], (url) => setReceiptPreview(url));
-          e.target.value = '';
+        document.getElementById('btn-rescan-receipt').addEventListener('click', () => {
+          touchedFields.clear(); // baca ulang = boleh menimpa isian
+          runReceiptOcr(state.currentDraftReceipt);
         });
-        document.getElementById('btn-remove-receipt').addEventListener('click', () => setReceiptPreview(null));
+        // Isian yang diketik/diubah sendiri tidak akan ditimpa hasil baca struk
+        OCR_FIELDS.forEach((id) => {
+          const el = document.getElementById(id);
+          const mark = () => { touchedFields.add(id); el.classList.remove('ocr-filled'); };
+          el.addEventListener('input', mark);
+          el.addEventListener('change', mark);
+        });
         document.getElementById('btn-use-sample-receipt').addEventListener('click', () => {
           const amt = document.getElementById('input-amount').value || '85000';
           const merch = document.getElementById('input-merchant').value || 'TOKO CONTOH';
@@ -1688,7 +2029,13 @@
           canvas.height = Math.round(video.videoHeight * scale);
           canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
           setReceiptPreview(canvas.toDataURL('image/jpeg', 0.75));
+          // Untuk OCR pakai frame resolusi penuh
+          const full = document.createElement('canvas');
+          full.width = video.videoWidth;
+          full.height = video.videoHeight;
+          full.getContext('2d').drawImage(video, 0, 0);
           closeLiveCamera();
+          runReceiptOcr(full);
         });
 
         // Submit Expense Form

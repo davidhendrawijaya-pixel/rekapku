@@ -336,6 +336,10 @@
               <input id="claim-date-to" type="date" title="Sampai tanggal" class="px-2.5 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <button id="btn-select-all-claim" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Pilih Semua</button>
+            <label for="claim-merge" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-800 cursor-pointer select-none" title="Transaksi dengan tanggal & kategori sama dijumlahkan jadi satu baris (cth: semua Tol tgl 7 Des jadi satu)">
+              <input id="claim-merge" type="checkbox" class="rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+              Gabung per tanggal &amp; kategori
+            </label>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -1389,6 +1393,9 @@
         if (status === 'siap') {
           return '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Siap Klaim</span>';
         }
+        if (status === 'campuran') {
+          return '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-100 text-violet-800">Campuran</span>';
+        }
         return '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">Belum Diklaim</span>';
       }
 
@@ -1536,13 +1543,58 @@
         return selected.length > 0 ? selected : items;
       }
 
-      const CLAIM_STATUS_LABEL = { belum: 'Belum Diklaim', siap: 'Siap Klaim', sudah: 'Sudah Diklaim' };
+      const isClaimMerge = () => !!state.claimProfile.mergeByDay;
+
+      // Gabungkan transaksi dengan tanggal + kategori (+ jenis form) yang sama jadi satu baris
+      function groupClaimItems(items) {
+        const map = new Map();
+        items.forEach((it) => {
+          const kind = resolveFormKind(it);
+          const key = `${it.date}|${it.category}|${kind}`;
+          if (!map.has(key)) map.set(key, { key, kind, list: [] });
+          map.get(key).list.push(it);
+        });
+        const uniq = (vals) => [...new Set(vals.map(v => (v == null ? '' : String(v)).trim()).filter(Boolean))].join(', ');
+        return [...map.values()].map(({ key, kind, list }) => {
+          const first = list[0];
+          if (list.length === 1) return { ...first, ids: [first.id], sources: list };
+          const statuses = [...new Set(list.map(i => i.claimStatus))];
+          const forms = list.map(i => i.form || {});
+          const form = { kind };
+          ['locFrom', 'locTo', 'personInvolved', 'agenda', 'address', 'guestName', 'guestPosition', 'customerName', 'businessType']
+            .forEach((f) => { const v = uniq(forms.map(x => x[f])); if (v) form[f] = v; });
+          return {
+            id: 'grp:' + key,
+            ids: list.map(i => i.id),
+            sources: list,
+            type: first.type,
+            date: first.date,
+            category: first.category,
+            amount: list.reduce((a, b) => a + (Number(b.amount) || 0), 0),
+            merchant: `${first.category} (${list.length} transaksi)`,
+            particulars: `${first.category}: ${uniq(list.map(i => i.merchant))}`,
+            notes: list.map(i => `${i.merchant} ${formatRp(i.amount)}${i.notes ? ' — ' + i.notes : ''}`).join('; '),
+            claimStatus: statuses.length === 1 ? statuses[0] : 'campuran',
+            receiptDataUrl: (list.find(i => i.receiptDataUrl) || {}).receiptDataUrl || '',
+            receiptCount: list.filter(i => i.receiptDataUrl).length,
+            form
+          };
+        }).sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.category).localeCompare(String(b.category)));
+      }
+
+      // Baris laporan (CSV, salin, cetak, form Excel): digabung bila opsi aktif
+      function getReportRows() {
+        const items = getReportItems();
+        return isClaimMerge() ? groupClaimItems(items) : items;
+      }
+
+      const CLAIM_STATUS_LABEL = { belum: 'Belum Diklaim', siap: 'Siap Klaim', sudah: 'Sudah Diklaim', campuran: 'Campuran' };
 
       function renderPrintSections() {
         const report = getReportItems();
         const reportIds = new Set(report.map(i => i.id));
         document.querySelectorAll('#claim-table-body tr[data-row-id]').forEach((tr) => {
-          tr.classList.toggle('print-exclude', !reportIds.has(tr.dataset.rowId));
+          tr.classList.toggle('print-exclude', !tr.dataset.rowId.split(',').some(id => reportIds.has(id)));
         });
         const total = report.reduce((a, b) => a + (Number(b.amount) || 0), 0);
         document.getElementById('print-employee').textContent = state.claimProfile.employeeName || '-';
@@ -1583,27 +1635,34 @@
         const items = getClaimFilteredExpenses();
         const total = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
         document.getElementById('claim-table-total').textContent = formatRp(total);
+        document.getElementById('claim-merge').checked = isClaimMerge();
 
         const tbody = document.getElementById('claim-table-body');
         if (items.length === 0) {
           tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Tidak ada transaksi kantor untuk filter ini.</td></tr>`;
         } else {
-          tbody.innerHTML = items.map((item) => {
-            const checked = state.selectedClaimIds.includes(item.id) ? 'checked' : '';
-            const proofBtn = item.receiptDataUrl
-              ? `<button type="button" data-view-receipt="${item.id}" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline">
-                   <i data-lucide="image" class="w-3.5 h-3.5"></i><span>Lihat</span>
+          const rows = isClaimMerge() ? groupClaimItems(items) : items.map(i => ({ ...i, ids: [i.id], sources: [i] }));
+          tbody.innerHTML = rows.map((item) => {
+            const merged = item.ids.length > 1;
+            const checked = item.ids.every(id => state.selectedClaimIds.includes(id)) ? 'checked' : '';
+            const firstWithReceipt = item.sources.find(s => s.receiptDataUrl);
+            const proofBtn = firstWithReceipt
+              ? `<button type="button" data-view-receipt="${firstWithReceipt.id}" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline">
+                   <i data-lucide="image" class="w-3.5 h-3.5"></i><span>Lihat${merged ? ` (${item.receiptCount}/${item.ids.length})` : ''}</span>
                  </button>`
               : '<span class="text-xs text-slate-400">Belum ada</span>';
+            const detail = merged
+              ? `<ul class="mt-0.5 space-y-0.5">${item.sources.map(s => `<li class="text-xs text-slate-500">• ${escapeHtml(s.merchant)} <span class="font-semibold text-slate-600">${formatRp(s.amount)}</span></li>`).join('')}</ul>`
+              : (item.notes ? `<p class="text-xs text-slate-500">${escapeHtml(item.notes)}</p>` : '');
             return `
-              <tr data-row-id="${item.id}" class="hover:bg-slate-50/80 print-break-inside">
+              <tr data-row-id="${item.ids.join(',')}" class="hover:bg-slate-50/80 print-break-inside">
                 <td class="no-print py-3 px-2">
-                  <input type="checkbox" data-claim-check="${item.id}" ${checked} class="claim-row-checkbox rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <input type="checkbox" data-claim-check="${item.ids.join(',')}" ${checked} class="claim-row-checkbox rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 </td>
                 <td class="py-3 px-2 whitespace-nowrap text-xs text-slate-600">${formatDateId(item.date)}</td>
                 <td class="py-3 px-2">
                   <p class="font-semibold text-slate-900 text-xs sm:text-sm">${escapeHtml(item.merchant)}</p>
-                  ${item.notes ? `<p class="text-xs text-slate-500">${escapeHtml(item.notes)}</p>` : ''}
+                  ${detail}
                 </td>
                 <td class="py-3 px-2 text-xs text-slate-600">${escapeHtml(item.category)}
                   <span class="no-print block mt-0.5 text-[10px] font-semibold ${resolveFormKind(item) === 'ent' ? 'text-pink-700' : 'text-emerald-700'}">${resolveFormKind(item) === 'ent' ? 'Form Entertainment' : 'Form Expense Daily'}</span>
@@ -2453,14 +2512,20 @@
 
         document.getElementById('claim-table-body').addEventListener('change', (e) => {
           if (e.target.matches('.claim-row-checkbox')) {
-            const id = e.target.dataset.claimCheck;
+            const ids = e.target.dataset.claimCheck.split(',');
             if (e.target.checked) {
-              if (!state.selectedClaimIds.includes(id)) state.selectedClaimIds.push(id);
+              ids.forEach((id) => { if (!state.selectedClaimIds.includes(id)) state.selectedClaimIds.push(id); });
             } else {
-              state.selectedClaimIds = state.selectedClaimIds.filter(x => x !== id);
+              state.selectedClaimIds = state.selectedClaimIds.filter(x => !ids.includes(x));
             }
             renderClaimView();
           }
+        });
+        document.getElementById('claim-merge').addEventListener('change', (e) => {
+          state.claimProfile.mergeByDay = e.target.checked;
+          saveState();
+          renderClaimView();
+          showToast(e.target.checked ? 'Rekap digabung per tanggal & kategori.' : 'Rekap ditampilkan per transaksi.');
         });
 
         const toggleSelectAllClaim = (forceSelect) => {
@@ -2504,7 +2569,7 @@
         });
 
         document.getElementById('btn-export-csv').addEventListener('click', () => {
-          const items = getReportItems();
+          const items = getReportRows();
           if (items.length === 0) {
             showToast('Tidak ada data klaim untuk diunduh.', 'error');
             return;
@@ -2521,7 +2586,8 @@
             ['No', 'Tanggal', 'Keperluan / Merchant', 'Kategori', 'Status Klaim', 'Nominal (IDR)', 'Catatan', 'Bukti Foto']
           ];
           items.forEach((i, idx) => {
-            rows.push([idx + 1, i.date, i.merchant, i.category, CLAIM_STATUS_LABEL[i.claimStatus] || i.claimStatus, Number(i.amount) || 0, i.notes || '', i.receiptDataUrl ? 'Ada' : 'Tidak Ada']);
+            const proof = i.ids && i.ids.length > 1 ? `${i.receiptCount}/${i.ids.length} ada` : (i.receiptDataUrl ? 'Ada' : 'Tidak Ada');
+            rows.push([idx + 1, i.date, i.merchant, i.category, CLAIM_STATUS_LABEL[i.claimStatus] || i.claimStatus, Number(i.amount) || 0, i.notes || '', proof]);
           });
           rows.push(['', '', '', '', 'TOTAL', total, '', '']);
           const csv = 'sep=;\r\n' +rows.map(r => r.map(q).join(';')).join('\r\n');
@@ -2530,7 +2596,7 @@
         });
 
         document.getElementById('btn-copy-claim').addEventListener('click', () => {
-          const items = getReportItems();
+          const items = getReportRows();
           if (items.length === 0) {
             showToast('Tidak ada data klaim untuk disalin.', 'error');
             return;
@@ -3038,7 +3104,9 @@
       }
 
       async function exportOfficeForms() {
-        const items = getReportItems().slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        const items = getReportRows().slice()
+          .map(it => (it.particulars ? { ...it, merchant: it.particulars } : it)) // baris gabungan: sebut semua merchant di kolom Particulars/Place
+          .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
         if (items.length === 0) { showToast('Tidak ada item klaim untuk dibuat form.', 'error'); return; }
         const groups = { daily: items.filter(i => resolveFormKind(i) === 'daily'), ent: items.filter(i => resolveFormKind(i) === 'ent') };
         await Promise.all(['daily', 'ent'].map(getTemplate));

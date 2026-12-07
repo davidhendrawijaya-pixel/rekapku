@@ -104,6 +104,9 @@
   </header>
 
   <!-- Main Content -->
+  <button id="sync-banner" type="button" class="no-print hidden w-full bg-amber-100 hover:bg-amber-200 border-b border-amber-300 text-amber-900 text-xs sm:text-sm font-semibold px-4 py-2.5 text-center">
+    Sinkron Google Drive terhenti (sesi login habis). <span class="underline">Ketuk di sini untuk menyambung lagi</span>
+  </button>
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-6">
 
     <!-- KPI Cards -->
@@ -3344,6 +3347,42 @@
         sync.timer = setTimeout(() => syncNow(false), 3000);
       }
 
+      // Unduh foto struk yang dibuat di perangkat lain: paralel (4 sekaligus), simpan bertahap,
+      // dan satu foto gagal tidak menggagalkan yang lain (akan dicoba lagi pada sinkron berikutnya).
+      const receiptInflight = new Set();
+      async function downloadMissingReceipts(files, accountAtStart, interactive) {
+        const queue = state.expenses
+          .filter(e => e.receiptId && !e.receiptDataUrl && !receiptInflight.has(e.receiptId) && files['receipt-' + e.receiptId + '.txt'])
+          .map(e => ({ id: e.id, receiptId: e.receiptId, fileId: files['receipt-' + e.receiptId + '.txt'].id }));
+        if (queue.length === 0) return;
+        queue.forEach(q => receiptInflight.add(q.receiptId));
+        let done = 0, sinceSave = 0;
+        const flush = () => { if (sinceSave) { sinceSave = 0; saveState(); renderAll(); } };
+        const worker = async () => {
+          while (queue.length) {
+            const q = queue.shift();
+            try {
+              if (!auth.user || auth.user.sub !== accountAtStart) return;
+              const url = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${q.fileId}?alt=media`)).text();
+              const item = state.expenses.find(e => e.id === q.id && e.receiptId === q.receiptId);
+              if (item && !item.receiptDataUrl && url.startsWith('data:')) {
+                item.receiptDataUrl = url;
+                done++; sinceSave++;
+                if (sinceSave >= 5) flush();
+              }
+            } catch (e) {
+              /* dicoba lagi pada sinkron berikutnya */
+            } finally {
+              receiptInflight.delete(q.receiptId);
+            }
+          }
+        };
+        await Promise.all([worker(), worker(), worker(), worker()]);
+        if (!auth.user || auth.user.sub !== accountAtStart) return;
+        flush();
+        if (done && interactive) showToast(`${done} foto struk diunduh dari perangkat lain.`, 'info');
+      }
+
       // interactive=true bila dipicu tombol (boleh membuka popup Google)
       async function syncNow(interactive) {
         if (auth.mode !== 'google') return;
@@ -3377,15 +3416,6 @@
             if (e.receiptId && e.receiptDataUrl && !files['receipt-' + e.receiptId + '.txt']) {
               const f = await driveUpload(null, 'receipt-' + e.receiptId + '.txt', e.receiptDataUrl, 'text/plain');
               files['receipt-' + e.receiptId + '.txt'] = f;
-            }
-          }
-          // Unduh foto struk yang dibuat di perangkat lain
-          let downloaded = 0;
-          for (const e of merged.expenses) {
-            const f = e.receiptId && !e.receiptDataUrl && files['receipt-' + e.receiptId + '.txt'];
-            if (f) {
-              e.receiptDataUrl = await (await driveFetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).text();
-              downloaded++;
             }
           }
 
@@ -3433,7 +3463,8 @@
           writeSession();
           renderAll();
           setSyncStatus('ok');
-          if (downloaded && interactive) showToast(`${downloaded} foto struk diunduh dari perangkat lain.`, 'info');
+          // Foto struk dari perangkat lain diunduh belakangan, agar data transaksi langsung tampil
+          downloadMissingReceipts(files, accountAtStart, interactive);
         } catch (err) {
           if (err instanceof AuthNeeded) setSyncStatus('needAuth');
           else setSyncStatus(navigator.onLine ? 'error' : 'offline', err.message);
@@ -3485,6 +3516,7 @@
         document.getElementById('account-actions-cloud').classList.toggle('hidden', !isGoogle);
         document.getElementById('account-actions-local').classList.toggle('hidden', !!isGoogle);
         document.getElementById('btn-sync-now').disabled = sync.status === 'syncing';
+        document.getElementById('sync-banner').classList.toggle('hidden', !(isGoogle && sync.status === 'needAuth'));
       }
 
       function showLoginScreen(show, error) {
@@ -3609,12 +3641,25 @@
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') syncNow(false);
         });
-        // Sesi Google habis (token berlaku ±1 jam): sambungkan lagi pada sentuhan pertama pengguna
-        let autoReauthTried = false;
-        document.addEventListener('pointerdown', () => {
-          if (autoReauthTried || auth.mode !== 'google' || sync.status !== 'needAuth' || !navigator.onLine || !GOOGLE_CLIENT_ID) return;
-          autoReauthTried = true;
-          syncNow(true);
+        document.getElementById('sync-banner').addEventListener('click', () => syncNow(true));
+        // Token Google hanya berlaku ±1 jam dan tidak bisa diperpanjang diam-diam (browser hanya
+        // mengizinkan popup Google dari klik/ketukan). Jadi: pada klik/ketukan pengguna, sambungkan
+        // lagi bila sesi sudah habis ATAU hampir habis (<10 menit), agar sinkron tidak terputus.
+        // Pakai 'click' (bukan pointerdown): di HP, pointerdown sentuhan tidak dihitung sebagai
+        // aktivasi pengguna sehingga popup diblokir.
+        let lastAutoReauth = 0;
+        document.addEventListener('click', (e) => {
+          if (auth.mode !== 'google' || !navigator.onLine || !GOOGLE_CLIENT_ID || sync.running) return;
+          if (e.target.closest && e.target.closest('#sync-banner, #btn-sync-now, #btn-logout')) return;
+          const expiringSoon = !!auth.token && auth.tokenExp - Date.now() < 10 * 60 * 1000;
+          if (sync.status !== 'needAuth' && !expiringSoon) return;
+          if (Date.now() - lastAutoReauth < 60 * 1000) return;
+          lastAutoReauth = Date.now();
+          if (hasValidToken()) {
+            requestToken('').then(() => { if (sync.dirty) syncNow(false); }).catch(() => {});
+          } else {
+            syncNow(true);
+          }
         }, true);
         // Sinkron berkala selama aplikasi terbuka
         setInterval(() => { if (document.visibilityState === 'visible') syncNow(false); }, 120000);

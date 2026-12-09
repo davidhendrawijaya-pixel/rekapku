@@ -633,7 +633,7 @@
         </button>
       </div>
       <div class="relative bg-black aspect-[3/4] flex items-center justify-center">
-        <video id="live-cam-video" autoplay playsinline class="w-full h-full object-cover"></video>
+        <video id="live-cam-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
         <p id="live-cam-error" class="hidden text-center text-sm text-slate-300 px-6"></p>
       </div>
       <div class="p-4 flex items-center justify-center gap-3 bg-slate-900">
@@ -2024,7 +2024,8 @@
           applyOcrResult(data.text || '');
         } catch (err) {
           if (token !== ocrRunToken) return;
-          setOcrStatus({ text: 'Struk gagal dibaca otomatis (cek koneksi internet). Silakan isi manual.', tone: 'error' });
+          const why = (err && err.message) ? err.message : String(err || '');
+          setOcrStatus({ text: `Struk gagal dibaca otomatis${navigator.onLine ? '' : ' (tidak ada internet)'}. Foto tetap tersimpan — silakan isi manual. [${why.slice(0, 120)}]`, tone: 'error' });
         }
       }
 
@@ -2108,29 +2109,45 @@
         document.getElementById('modal-expense').classList.add('hidden');
       }
 
-      function compressImageFile(file, callback) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function (ev) {
-          const img = new Image();
-          img.onload = function () {
-            const maxW = 900;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxW) {
-              h = Math.round((h * maxW) / w);
-              w = maxW;
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-            callback(canvas.toDataURL('image/jpeg', 0.75));
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+      // Gambar ulang ke kanvas dengan sisi terpanjang maksimal `maxSide` piksel
+      function drawScaled(img, maxSide) {
+        const srcW = img.naturalWidth || img.videoWidth || img.width;
+        const srcH = img.naturalHeight || img.videoHeight || img.height;
+        const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(srcW * scale));
+        canvas.height = Math.max(1, Math.round(srcH * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      }
+
+      // Foto HP (iPhone 12–48 MP) didekode SEKALI lalu langsung diperkecil: satu salinan untuk
+      // preview/simpan (≤1200 px) dan satu untuk OCR (≤2000 px). Memproses foto resolusi penuh
+      // dua kali sekaligus membuat Safari iPhone kehabisan memori (halaman error / dimuat ulang).
+      async function processReceiptFile(file) {
+        let img;
+        try {
+          img = await loadImageFromSource(file);
+        } catch (e) {
+          showToast('Foto tidak bisa dibaca. Coba foto ulang, atau pilih dari Galeri.', 'error');
+          return;
+        }
+        let previewUrl, ocrCanvas;
+        try {
+          ocrCanvas = drawScaled(img, 2000);
+          previewUrl = drawScaled(ocrCanvas, 1200).toDataURL('image/jpeg', 0.75);
+        } finally {
+          img.src = ''; // lepaskan foto resolusi penuh dari memori
+        }
+        if (!previewUrl || previewUrl.length < 100) {
+          showToast('Foto terlalu besar untuk diproses. Coba foto ulang.', 'error');
+          return;
+        }
+        setReceiptPreview(previewUrl);
+        runReceiptOcr(ocrCanvas);
       }
 
       function openLiveCamera() {
@@ -2283,8 +2300,7 @@
           const file = e.target.files[0];
           e.target.value = '';
           if (!file) return;
-          compressImageFile(file, (url) => setReceiptPreview(url));
-          runReceiptOcr(file); // baca dari foto resolusi asli agar lebih akurat
+          processReceiptFile(file);
         };
         document.getElementById('input-camera-capture').addEventListener('change', onReceiptFile);
         document.getElementById('input-gallery-upload').addEventListener('change', onReceiptFile);
@@ -2317,18 +2333,8 @@
         document.getElementById('btn-snap-live-cam').addEventListener('click', () => {
           const video = document.getElementById('live-cam-video');
           if (!video.videoWidth) return;
-          const canvas = document.createElement('canvas');
-          const maxW = 900;
-          const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
-          canvas.width = Math.round(video.videoWidth * scale);
-          canvas.height = Math.round(video.videoHeight * scale);
-          canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-          setReceiptPreview(canvas.toDataURL('image/jpeg', 0.75));
-          // Untuk OCR pakai frame resolusi penuh
-          const full = document.createElement('canvas');
-          full.width = video.videoWidth;
-          full.height = video.videoHeight;
-          full.getContext('2d').drawImage(video, 0, 0);
+          const full = drawScaled(video, 2000); // untuk OCR
+          setReceiptPreview(drawScaled(full, 1200).toDataURL('image/jpeg', 0.75));
           closeLiveCamera();
           runReceiptOcr(full);
         });

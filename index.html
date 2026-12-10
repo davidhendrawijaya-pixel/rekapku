@@ -330,7 +330,9 @@
               <option value="unclaimed">Belum &amp; Siap Diklaim</option>
               <option value="belum">Hanya Belum Diklaim</option>
               <option value="siap">Hanya Siap Klaim</option>
-              <option value="sudah">Sudah Diklaim</option>
+              <option value="sudah">Sudah Diklaim (semua)</option>
+              <option value="menunggu_bayar">Diklaim, Belum Dibayar</option>
+              <option value="dibayar">Sudah Dibayar Kantor</option>
               <option value="semua">Semua Transaksi Kantor</option>
             </select>
             <div class="flex items-center gap-1.5">
@@ -411,6 +413,21 @@
             </tr>
           </table>
         </div>
+      </section>
+
+      <!-- Riwayat pengajuan klaim (review per klaim & status pembayaran kantor) -->
+      <section id="claim-history-section" class="no-print bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Riwayat Pengajuan Klaim</h3>
+            <p class="text-xs text-slate-500">Review tiap klaim yang sudah diajukan & tandai bila sudah dibayar kantor.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs font-semibold">
+            <span id="claim-hist-unpaid" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">Belum dibayar: Rp 0</span>
+            <span id="claim-hist-paid" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Sudah dibayar: Rp 0</span>
+          </div>
+        </div>
+        <div id="claim-history-list" class="space-y-3"></div>
       </section>
 
       <!-- Print-only receipt attachments -->
@@ -786,6 +803,61 @@
   </div>
 
   <!-- MODAL: Delete Confirmation -->
+  <!-- Modal: ajukan klaim (beri nomor & tanggal) -->
+  <div id="modal-submit-claim" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <form id="form-submit-claim" class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-3">
+      <h3 class="text-base font-bold text-slate-900">Tandai Sudah Diklaim</h3>
+      <p id="submit-claim-summary" class="text-xs text-slate-500"></p>
+      <div>
+        <label for="submit-claim-no" class="block text-xs font-semibold text-slate-600 mb-1">Nomor Klaim</label>
+        <input id="submit-claim-no" type="text" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div>
+        <label for="submit-claim-title" class="block text-xs font-semibold text-slate-600 mb-1">Judul / Periode</label>
+        <input id="submit-claim-title" type="text" placeholder="cth: Klaim Minggu 1 Des 2026" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div>
+        <label for="submit-claim-date" class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Diajukan</label>
+        <input id="submit-claim-date" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close-modal="modal-submit-claim" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Simpan Pengajuan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: tandai klaim sudah dibayar kantor -->
+  <div id="modal-pay-claim" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <form id="form-pay-claim" class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-3">
+      <h3 class="text-base font-bold text-slate-900">Catat Transfer dari Kantor</h3>
+      <p id="pay-claim-summary" class="text-xs text-slate-500"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="col-span-2">
+          <label for="pay-claim-amount" class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Ditransfer (Rp)</label>
+          <input id="pay-claim-amount" type="number" inputmode="numeric" min="0" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p id="pay-claim-diff" class="mt-1 text-[11px] font-semibold"></p>
+        </div>
+        <div>
+          <label for="pay-claim-date" class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Transfer</label>
+          <input id="pay-claim-date" type="date" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="pay-claim-ref" class="block text-xs font-semibold text-slate-600 mb-1">Bank / No. Ref</label>
+          <input id="pay-claim-ref" type="text" placeholder="cth: BCA 1234567" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="col-span-2">
+          <label for="pay-claim-note" class="block text-xs font-semibold text-slate-600 mb-1">Catatan (opsional)</label>
+          <input id="pay-claim-note" type="text" placeholder="cth: dipotong biaya admin" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close-modal="modal-pay-claim" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Simpan Transfer</button>
+      </div>
+    </form>
+  </div>
+
   <div id="modal-confirm-delete" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
       <div class="flex items-start gap-3">
@@ -1250,7 +1322,10 @@
         document.getElementById('kpi-kantor-unclaimed-sub').textContent = `${unclaimed.length} transaksi menunggu klaim`;
 
         document.getElementById('kpi-kantor-claimed').textContent = formatRp(sum(claimed));
-        document.getElementById('kpi-kantor-claimed-sub').textContent = `${claimed.length} transaksi selesai`;
+        const paid = claimed.filter(isPaid);
+        document.getElementById('kpi-kantor-claimed-sub').textContent = claimed.length
+          ? `${claimed.length} transaksi • dibayar ${formatRp(sum(paid))}, belum ${formatRp(sum(claimed) - sum(paid))}`
+          : '0 transaksi selesai';
 
         document.getElementById('kpi-personal-total').textContent = formatRp(sum(personal));
         document.getElementById('kpi-personal-sub').textContent = `${personal.length} transaksi pribadi`;
@@ -1525,6 +1600,113 @@
         renderExpenseList(items);
       }
 
+      // ---- Pengajuan klaim & pembayaran kantor ----
+      // Tiap transaksi yang diajukan menyimpan e.claimBatch = { id, no, title, submitted, paid, paidNote }
+      // (ikut tersinkron per transaksi). Transaksi "Sudah Diklaim" lama tanpa claimBatch dikelompokkan
+      // sebagai "Klaim lama (belum bernomor)".
+      const isPaid = (e) => !!(e.claimBatch && e.claimBatch.paid);
+      const LEGACY_BATCH = '__legacy';
+      const newBatchId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+      function getClaimBatches() {
+        const map = new Map();
+        state.expenses.filter(e => e.type === 'kantor' && e.claimStatus === 'sudah').forEach((e) => {
+          const b = e.claimBatch || {};
+          const id = b.id || LEGACY_BATCH;
+          if (!map.has(id)) {
+            map.set(id, {
+              id, no: b.no || '', title: id === LEGACY_BATCH ? 'Klaim lama (belum bernomor)' : (b.title || ''),
+              submitted: b.submitted || '', paid: null, paidNote: '', items: []
+            });
+          }
+          map.get(id).items.push(e);
+        });
+        return [...map.values()].map((g) => {
+          g.items.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+          g.total = g.items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+          const paidItems = g.items.filter(isPaid);
+          g.paidTotal = paidItems.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+          g.status = paidItems.length === 0 ? 'unpaid' : (paidItems.length === g.items.length ? 'paid' : 'partial');
+          if (paidItems.length) {
+            const pb = paidItems[0].claimBatch;
+            g.paid = pb.paid; g.paidNote = pb.paidNote || ''; g.paidRef = pb.paidRef || '';
+            g.paidAmount = pb.paidAmount != null && pb.paidAmount !== '' ? Number(pb.paidAmount) : g.paidTotal;
+            g.diff = g.paidAmount - g.total; // + lebih bayar, - kurang bayar
+          }
+          const dates = g.items.map(i => i.date).filter(Boolean);
+          g.from = dates[0] || ''; g.to = dates[dates.length - 1] || '';
+          return g;
+        }).sort((a, b) => {
+          if (a.status === 'paid' && b.status !== 'paid') return 1; // yang belum dibayar di atas
+          if (b.status === 'paid' && a.status !== 'paid') return -1;
+          return (b.submitted || b.to || '').localeCompare(a.submitted || a.to || '');
+        });
+      }
+
+      function renderClaimHistory() {
+        const batches = getClaimBatches();
+        const unpaid = batches.reduce((a, g) => a + g.total - g.paidTotal, 0);
+        const paid = batches.reduce((a, g) => a + (g.status !== 'unpaid' ? (g.paidAmount || 0) : 0), 0);
+        document.getElementById('claim-hist-unpaid').textContent = `Belum dibayar: ${formatRp(unpaid)}`;
+        document.getElementById('claim-hist-paid').textContent = `Sudah dibayar: ${formatRp(paid)}`;
+        const box = document.getElementById('claim-history-list');
+        if (batches.length === 0) {
+          box.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">Belum ada klaim yang diajukan. Pilih item di atas lalu klik "Tandai Sudah Diklaim".</p>';
+          return;
+        }
+        const open = state.openClaimBatches || (state.openClaimBatches = new Set());
+        box.innerHTML = batches.map((g) => {
+          const badge = g.status === 'paid'
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Dibayar ${g.paid ? formatDateId(g.paid) : ''}</span>`
+            : g.status === 'partial'
+              ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-violet-100 text-violet-800">Dibayar sebagian</span>`
+              : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900">Menunggu pembayaran</span>';
+          const title = [g.no, g.title].filter(Boolean).join(' — ') || g.title || 'Klaim';
+          const period = g.from ? (g.from === g.to ? formatDateId(g.from) : `${formatDateId(g.from)} – ${formatDateId(g.to)}`) : '';
+          const isOpen = open.has(g.id);
+          return `
+            <div class="rounded-xl border ${g.status === 'paid' ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200'} p-3.5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <button type="button" data-toggle-batch="${g.id}" class="text-left min-w-0 flex-1">
+                  <p class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <i data-lucide="${isOpen ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 shrink-0 text-slate-400"></i>
+                    <span class="truncate">${escapeHtml(title)}</span>
+                  </p>
+                  <p class="text-xs text-slate-500 ml-5">${g.items.length} transaksi${period ? ' • ' + period : ''}${g.submitted ? ' • diajukan ' + formatDateId(g.submitted) : ''}</p>
+                  ${g.status !== 'unpaid' ? `
+                    <p class="text-xs ml-5 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span class="font-semibold text-emerald-800">Transfer ${formatRp(g.paidAmount)}</span>
+                      <span class="text-slate-500">• ${formatDateId(g.paid)}${g.paidRef ? ' • ' + escapeHtml(g.paidRef) : ''}${g.paidNote ? ' • ' + escapeHtml(g.paidNote) : ''}</span>
+                      ${g.diff === 0
+                        ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">SESUAI</span>'
+                        : `<span class="px-1.5 py-0.5 rounded ${g.diff < 0 ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-800'} text-[10px] font-bold">${g.diff < 0 ? 'KURANG' : 'LEBIH'} ${formatRp(Math.abs(g.diff))}</span>`}
+                    </p>` : ''}
+                </button>
+                <div class="flex flex-wrap items-center gap-2 ml-5 sm:ml-0">
+                  ${badge}
+                  <span class="text-sm font-bold text-slate-900">${formatRp(g.total)}</span>
+                </div>
+              </div>
+              ${isOpen ? `
+                <div class="mt-3 ml-5 border-t border-slate-200 pt-2 space-y-1">
+                  ${g.items.map(i => `
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                      <span class="text-slate-600 min-w-0 truncate">${formatDateId(i.date)} • ${escapeHtml(i.merchant)} <span class="text-slate-400">(${escapeHtml(i.category)})</span>${isPaid(i) ? ' <span class="text-emerald-700 font-semibold">✓</span>' : ''}</span>
+                      <span class="font-semibold text-slate-800 shrink-0">${formatRp(i.amount)}</span>
+                    </div>`).join('')}
+                </div>` : ''}
+              <div class="mt-3 ml-5 flex flex-wrap gap-2">
+                ${g.status !== 'paid'
+                  ? `<button type="button" data-pay-batch="${g.id}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Catat Transfer / Dibayar</button>`
+                  : `<button type="button" data-pay-batch="${g.id}" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold">Ubah Data Transfer</button>
+                     <button type="button" data-unpay-batch="${g.id}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Batalkan Status Dibayar</button>`}
+                <button type="button" data-select-batch="${g.id}" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold">Pilih untuk Cetak / Ekspor Ulang</button>
+                ${g.status === 'unpaid' ? `<button type="button" data-reopen-batch="${g.id}" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold">Batalkan Pengajuan</button>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+      }
+
       function getClaimFilteredExpenses() {
         const kantor = state.expenses.filter(e => e.type === 'kantor').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
         const f = state.claimStatusFilter;
@@ -1535,6 +1717,8 @@
           if (f === 'belum') return e.claimStatus === 'belum';
           if (f === 'siap') return e.claimStatus === 'siap';
           if (f === 'sudah') return e.claimStatus === 'sudah';
+          if (f === 'menunggu_bayar') return e.claimStatus === 'sudah' && !isPaid(e);
+          if (f === 'dibayar') return e.claimStatus === 'sudah' && isPaid(e);
           return true;
         });
       }
@@ -1702,6 +1886,7 @@
               </div>
             `).join('');
 
+        renderClaimHistory();
         renderPrintSections();
         refreshIcons();
       }
@@ -2368,6 +2553,8 @@
                 receiptDataUrl: receiptChanged ? state.currentDraftReceipt : prev.receiptDataUrl,
                 receiptId: receiptChanged ? (state.currentDraftReceipt ? newReceiptId() : null) : prev.receiptId
               };
+              // Tidak lagi "Sudah Diklaim" / bukan kantor = keluar dari pengajuan klaimnya
+              if (claimStatus !== 'sudah' || type !== 'kantor') delete state.expenses[idx].claimBatch;
             }
             showToast('Pengeluaran diperbarui.');
           } else {
@@ -2411,6 +2598,7 @@
               const order = ['belum', 'siap', 'sudah'];
               const next = order[(order.indexOf(item.claimStatus) + 1) % order.length];
               item.claimStatus = next;
+              if (next !== 'sudah') delete item.claimBatch;
               saveState();
               renderAll();
               showToast('Status klaim diperbarui.');
@@ -2558,6 +2746,7 @@
           state.expenses.forEach((item) => {
             if (state.selectedClaimIds.includes(item.id) && item.type === 'kantor') {
               item.claimStatus = 'siap';
+              delete item.claimBatch;
             }
           });
           saveState();
@@ -2565,17 +2754,119 @@
           showToast('Item terpilih ditandai Siap Klaim.');
         });
 
+        // ---- Pengajuan klaim & pembayaran ----
+        const openModal = (id) => { document.getElementById(id).classList.remove('hidden'); refreshIcons(); };
+        const closeModal = (id) => document.getElementById(id).classList.add('hidden');
+        document.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.closeModal)));
+        ['modal-submit-claim', 'modal-pay-claim'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { if (e.target.id === id) closeModal(id); }));
+        const batchItems = (batchId) => state.expenses.filter(e => e.type === 'kantor' && e.claimStatus === 'sudah' &&
+          (batchId === LEGACY_BATCH ? !(e.claimBatch && e.claimBatch.id) : (e.claimBatch && e.claimBatch.id === batchId)));
+        let payingBatchId = null, payingTotal = 0;
+
         document.getElementById('btn-mark-sudah').addEventListener('click', () => {
+          const sel = state.expenses.filter(i => state.selectedClaimIds.includes(i.id) && i.type === 'kantor');
+          if (sel.length === 0) return;
+          const total = sel.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+          document.getElementById('submit-claim-summary').textContent = `${sel.length} transaksi, total ${formatRp(total)}. Klaim ini akan muncul di "Riwayat Pengajuan Klaim".`;
+          document.getElementById('submit-claim-no').value = state.claimProfile.claimNo || `KLM-${TODAY_STR.replace(/-/g, '')}`;
+          document.getElementById('submit-claim-title').value = state.claimProfile.period || '';
+          document.getElementById('submit-claim-date').value = toLocalDateStr(new Date());
+          openModal('modal-submit-claim');
+        });
+        document.getElementById('form-submit-claim').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const batch = {
+            id: newBatchId(),
+            no: document.getElementById('submit-claim-no').value.trim(),
+            title: document.getElementById('submit-claim-title').value.trim(),
+            submitted: document.getElementById('submit-claim-date').value,
+            paid: null
+          };
+          let n = 0;
           state.expenses.forEach((item) => {
             if (state.selectedClaimIds.includes(item.id) && item.type === 'kantor') {
               item.claimStatus = 'sudah';
+              item.claimBatch = { ...batch };
+              n++;
             }
           });
           state.selectedClaimIds = [];
+          (state.openClaimBatches || (state.openClaimBatches = new Set())).add(batch.id);
           saveState();
+          closeModal('modal-submit-claim');
           renderAll();
-          showToast('Item terpilih ditandai Sudah Diklaim.');
+          showToast(`${n} transaksi diajukan${batch.no ? ' sebagai ' + batch.no : ''}.`);
         });
+
+        document.getElementById('claim-history-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-toggle-batch],[data-pay-batch],[data-unpay-batch],[data-select-batch],[data-reopen-batch]');
+          if (!btn) return;
+          const d = btn.dataset;
+          if (d.toggleBatch) {
+            const open = state.openClaimBatches || (state.openClaimBatches = new Set());
+            open.has(d.toggleBatch) ? open.delete(d.toggleBatch) : open.add(d.toggleBatch);
+            renderClaimHistory(); refreshIcons();
+          } else if (d.payBatch) {
+            payingBatchId = d.payBatch;
+            const items = batchItems(payingBatchId);
+            const total = items.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+            const prev = (items.find(isPaid) || {}).claimBatch || {};
+            payingTotal = total;
+            document.getElementById('pay-claim-summary').textContent = `Total klaim: ${formatRp(total)} (${items.length} transaksi).`;
+            document.getElementById('pay-claim-amount').value = prev.paidAmount != null && prev.paidAmount !== '' ? prev.paidAmount : total;
+            document.getElementById('pay-claim-date').value = prev.paid || toLocalDateStr(new Date());
+            document.getElementById('pay-claim-ref').value = prev.paidRef || '';
+            document.getElementById('pay-claim-note').value = prev.paidNote || '';
+            updatePayDiff();
+            openModal('modal-pay-claim');
+          } else if (d.unpayBatch) {
+            batchItems(d.unpayBatch).forEach((i) => { i.claimBatch = { ...i.claimBatch, paid: null, paidNote: '', paidRef: '', paidAmount: null }; });
+            saveState(); renderAll();
+            showToast('Status dibayar dibatalkan.');
+          } else if (d.selectBatch) {
+            const items = batchItems(d.selectBatch);
+            state.claimStatusFilter = 'sudah';
+            state.claimDateFrom = ''; state.claimDateTo = '';
+            document.getElementById('claim-status-filter').value = 'sudah';
+            state.selectedClaimIds = items.map(i => i.id);
+            renderClaimView();
+            document.getElementById('claim-table-body').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast(`${items.length} transaksi klaim ini dipilih — siap dicetak / diekspor.`);
+          } else if (d.reopenBatch) {
+            const items = batchItems(d.reopenBatch);
+            items.forEach((i) => { i.claimStatus = 'siap'; delete i.claimBatch; });
+            saveState(); renderAll();
+            showToast(`${items.length} transaksi dikembalikan ke "Siap Klaim".`);
+          }
+        });
+        document.getElementById('form-pay-claim').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!payingBatchId) return;
+          const paid = document.getElementById('pay-claim-date').value;
+          const paidNote = document.getElementById('pay-claim-note').value.trim();
+          const paidRef = document.getElementById('pay-claim-ref').value.trim();
+          const paidAmount = Number(document.getElementById('pay-claim-amount').value) || 0;
+          const items = batchItems(payingBatchId);
+          const legacyId = payingBatchId === LEGACY_BATCH ? newBatchId() : null;
+          items.forEach((i) => {
+            const base = i.claimBatch && i.claimBatch.id ? i.claimBatch : { id: legacyId, no: '', title: 'Klaim lama', submitted: '' };
+            i.claimBatch = { ...base, paid, paidNote, paidRef, paidAmount };
+          });
+          const diff = paidAmount - payingTotal;
+          payingBatchId = null;
+          saveState();
+          closeModal('modal-pay-claim');
+          renderAll();
+          showToast(`Transfer ${formatRp(paidAmount)} dicatat${diff === 0 ? ' — sesuai total klaim.' : ` — ${diff < 0 ? 'KURANG' : 'LEBIH'} ${formatRp(Math.abs(diff))}.`}`, diff < 0 ? 'error' : undefined);
+        });
+        const updatePayDiff = () => {
+          const el = document.getElementById('pay-claim-diff');
+          const v = Number(document.getElementById('pay-claim-amount').value) || 0;
+          const diff = v - payingTotal;
+          el.textContent = diff === 0 ? '✓ Sesuai total klaim' : `${diff < 0 ? 'Kurang' : 'Lebih'} ${formatRp(Math.abs(diff))} dari total klaim`;
+          el.className = `mt-1 text-[11px] font-semibold ${diff === 0 ? 'text-emerald-700' : diff < 0 ? 'text-rose-600' : 'text-sky-700'}`;
+        };
+        document.getElementById('pay-claim-amount').addEventListener('input', updatePayDiff);
 
         document.getElementById('btn-export-csv').addEventListener('click', () => {
           const items = getReportRows();
